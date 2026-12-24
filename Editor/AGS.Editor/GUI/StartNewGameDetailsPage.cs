@@ -96,7 +96,7 @@ namespace AGS.Editor
             }
 
             if (!Validation.PathIsAbsolute(fullpath) ||
-                !Validation.PathIsAbsoluteDriveLetter(fullpath))
+                (!Utilities.IsMonoRunning() && !Validation.PathIsAbsoluteDriveLetter(fullpath)))
             {
                 Factory.GUIController.ShowMessage("The project directory must be an absolute path that starts with a drive letter", MessageBoxIcon.Warning);
                 return false;
