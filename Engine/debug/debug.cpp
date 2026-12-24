@@ -540,6 +540,10 @@ DebuggerResponse check_for_messages_from_debugger()
         {
             Debug::Printf("Debugger: resume engine");
             game_paused_in_debugger = 0;
+#if !AGS_PLATFORM_OS_WINDOWS
+            // on Windows the Editor does this itself
+            sys_window_bring_to_front();
+#endif
             response = kDbgResponse_Resume;
         }
         else if (strncmp(msgPtr, "STEP", 4) == 0) 
