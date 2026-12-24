@@ -83,6 +83,10 @@ namespace AGS.Editor
 
         private void GUIEditor_MouseWheel(object sender, MouseEventArgs e)
         {
+            // Mono always passes the event on to the parent control too
+            if (Utilities.IsMonoRunning() && sender != this)
+                return;
+
             int movement = e.Delta;
             if (movement > 0)
             {
@@ -101,8 +105,9 @@ namespace AGS.Editor
             sldZoomLevel_Scroll(null, null);
             // Ridiculous solution, found on stackoverflow.com
             // TODO: check again later, how reliable this is?!
-            HandledMouseEventArgs ee = (HandledMouseEventArgs)e;
-            ee.Handled = true;
+            HandledMouseEventArgs ee = e as HandledMouseEventArgs;
+            if (ee != null)
+                ee.Handled = true;
         }
 
         public GUIEditor()

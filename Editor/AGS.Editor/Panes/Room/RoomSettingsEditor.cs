@@ -314,6 +314,10 @@ namespace AGS.Editor
 
         private void RoomSettingsEditor_MouseWheel(object sender, MouseEventArgs e)
 		{
+            // Mono always passes the event on to the parent control too
+            if (Utilities.IsMonoRunning() && sender != this)
+                return;
+
             // Ctrl + Wheel = zoom
             if (ModifierKeys == Keys.Control)
             {
@@ -347,8 +351,9 @@ namespace AGS.Editor
             }
             // Ridiculous solution, found on stackoverflow.com
             // TODO: check again later, how reliable this is?!
-            HandledMouseEventArgs ee = (HandledMouseEventArgs)e;
-            ee.Handled = true;
+            HandledMouseEventArgs ee = e as HandledMouseEventArgs;
+            if (ee != null)
+                ee.Handled = true;
 		}
 
         private void SetZoomSliderToMultiplier(int factor)
