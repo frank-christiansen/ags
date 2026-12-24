@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A counterpart of Editor/AGS.Native for the systems other than Windows.
+  Makes an assembly with the same name and contents, but calls the native code
+  in libagsnative.so (see CMakeLists.txt) instead of having it inside.
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">x64</Platform>
+    <ProjectGuid>{E8A5C0F4-7B1D-4E55-9C2C-5D3B8F1A6E21}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>AGS.Native</RootNamespace>
+    <AssemblyName>AGS.Native</AssemblyName>
+    <TargetFrameworkVersion>v4.6</TargetFrameworkVersion>
+    <LangVersion>6</LangVersion>
+    <WarningLevel>4</WarningLevel>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>..\AGS.Native\AGS.Native.snk</AssemblyOriginatorKeyFile>
+  </PropertyGroup>
+  <Import Project="..\..\Solutions\AGS.OutputPaths.props" />
+  <PropertyGroup>
+    <IntermediateOutputPath>$(AgsObjDir)</IntermediateOutputPath>
+    <OutputPath>$(AgsFinalOutDir)</OutputPath>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <DefineConstants>TRACE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="GameImporter.cs" />
+    <Compile Include="GUIWriter.cs" />
+    <Compile Include="InteractionConverter.cs" />
+    <Compile Include="NativeData.cs" />
+    <Compile Include="NativeLibrary.cs" />
+    <Compile Include="NativeMethods.cs" />
+    <Compile Include="PEResources.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="RoomConverter.cs" />
+    <Compile Include="ScriptCompiler.cs" />
+    <Compile Include="SpriteFile.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AGS.Types\AGS.Types.csproj">
+      <Project>{3EBBEDAB-214C-4201-BB5A-5152D56908DD}</Project>
+      <Name>AGS.Types</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+</Project>

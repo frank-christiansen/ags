@@ -17,6 +17,13 @@ namespace AGS.Types
         /// </summary>
         public static Encoding UTF8 = new UTF8Encoding(false);
 
+        /// <summary>
+        /// The system's ANSI encoding. As there is no such thing outside of Windows,
+        /// Western European (1252) is used there, which is what most of the games have.
+        /// </summary>
+        public static readonly Encoding AnsiEncoding = Environment.OSVersion.Platform == PlatformID.Unix ?
+            Encoding.GetEncoding(1252) : Encoding.Default;
+
         public static bool Swap<T>(this IList<T> list, int index1, int index2)
         {
             if (index1 == index2)
@@ -255,7 +262,7 @@ namespace AGS.Types
         public static Encoding EncodingFromName(string name)
         {
             if (string.Compare(name, "ANSI", true) == 0)
-                return Encoding.Default;
+                return AnsiEncoding;
             else if (string.Compare(name, "UTF-8", true) == 0)
                 return Utilities.UTF8; // UTF-8 w/o BOM
             return Encoding.GetEncoding(name);

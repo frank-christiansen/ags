@@ -149,7 +149,7 @@ namespace AGS.Types
             set
             {
                 _encodingHint = value;
-                _encoding = Encoding.Default;
+                _encoding = Utilities.AnsiEncoding;
                 if (!string.IsNullOrEmpty(value))
                 {
                     if (string.Compare(_encodingHint, "UTF-8", true) == 0)
@@ -197,7 +197,7 @@ namespace AGS.Types
             _speechFont = null;
             _rightToLeftText = null;
             _encodingHint = null;
-            _encoding = Encoding.Default;
+            _encoding = Utilities.AnsiEncoding;
             try
             {
                 LoadData();
