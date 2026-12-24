@@ -19,6 +19,13 @@ namespace AGS.Editor
             InitializeComponent();
             udCharCode.TextChanged += udCharCode_TextChanged;
             fontViewPanel.CharacterSelected += fontViewPanel_CharacterSelected;
+            // On Mono the split panels are laid out only after the container's Resize event,
+            // and the automatic layout would override any size that we set
+            if (Utilities.IsMonoRunning())
+            {
+                fontViewPanel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+                splitContainer1.Panel2.Layout += splitContainer1_Resize;
+            }
         }
 
         public FontEditor(AGS.Types.Font selectedFont) : this()
@@ -178,7 +185,7 @@ namespace AGS.Editor
                 {
                     if (fontViewPanel.ANSIMode)
                     {
-                        var ansiBytes = Encoding.Default.GetBytes(tbCharInput.Text);
+                        var ansiBytes = AGS.Types.Utilities.AnsiEncoding.GetBytes(tbCharInput.Text);
                         code = ansiBytes[0];
                     }
                     else
@@ -262,7 +269,9 @@ namespace AGS.Editor
         {
             // HACK: Fix the size of the preview panel.
             // For some reason, when done automatically, the preview panel's bottom gets too far down.
-            fontViewPanel.SetBounds(fontViewPanel.Left, fontViewPanel.Top, fontViewPanel.Width, splitContainer1.Panel2.Height - splitContainer1.Panel2.Padding.Bottom - fontViewPanel.Top);
+            int width = Utilities.IsMonoRunning() ?
+                splitContainer1.Panel2.Width - splitContainer1.Panel2.Padding.Right - fontViewPanel.Left : fontViewPanel.Width;
+            fontViewPanel.SetBounds(fontViewPanel.Left, fontViewPanel.Top, width, splitContainer1.Panel2.Height - splitContainer1.Panel2.Padding.Bottom - fontViewPanel.Top);
         }
 
         private void LoadColorTheme(ColorTheme t)

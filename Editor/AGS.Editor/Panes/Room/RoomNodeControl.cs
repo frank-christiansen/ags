@@ -25,6 +25,7 @@ namespace AGS.Editor.Panes.Room
             this.label.MouseLeave += RoomNodeControl_MouseLeave;
             this.lockedCheckbox.MouseLeave += lockedCheckbox_MouseLeave;
             this.visibleCheckbox.MouseLeave += visibleCheckbox_MouseLeave;                        
+            this.ParentChanged += RoomNodeControl_MouseLeave;
         }
 
         public event EventHandler OnNodeSelected;
@@ -54,6 +55,14 @@ namespace AGS.Editor.Panes.Room
         }
 
         public ToolStripItem Host { get; set; }
+
+        /// <summary>
+        /// Mono draws borders of the parent menu all over the transparent controls.
+        /// </summary>
+        private Color NormalBackColor
+        {
+            get { return Utilities.IsMonoRunning() && Parent != null ? Parent.BackColor : Color.Transparent; }
+        }
 
         public void HideCheckBoxes(bool hideLocked)
         {
@@ -105,7 +114,7 @@ namespace AGS.Editor.Panes.Room
         private void OnCheckBoxMouseLeave(CheckBox checkBox)
         {
             RoomNodeControl_MouseLeave(this, null);
-            checkBox.BackColor = Color.Transparent;
+            checkBox.BackColor = NormalBackColor;
         }
 
         private void RoomNodeControl_MouseEnter(object sender, EventArgs e)
@@ -115,7 +124,7 @@ namespace AGS.Editor.Panes.Room
 
         private void RoomNodeControl_MouseLeave(object sender, EventArgs e)
         {
-            this.BackColor = Color.Transparent;                        
+            this.BackColor = NormalBackColor;                        
         }
                         
         private void lockedCheckbox_CheckedChanged(object sender, EventArgs e)

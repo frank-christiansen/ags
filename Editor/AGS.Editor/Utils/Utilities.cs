@@ -91,6 +91,10 @@ namespace AGS.Editor
 
         public static bool IsThisApplicationCurrentlyActive()
         {
+            if (IsMonoRunning())
+            {
+                return Form.ActiveForm != null;
+            }
             return (GetProcessForActiveApplication().Id == Process.GetCurrentProcess().Id);
         }
 
@@ -107,6 +111,15 @@ namespace AGS.Editor
         public static Control GetControlThatHasFocus()
         {
             Control focusControl = null;
+            if (IsMonoRunning())
+            {
+                focusControl = Form.ActiveForm;
+                while (focusControl != null && !focusControl.Focused)
+                {
+                    focusControl = focusControl.Controls.Cast<Control>().FirstOrDefault(c => c.ContainsFocus);
+                }
+                return focusControl;
+            }
             IntPtr focusHandle = GetFocus();
             if (focusHandle != IntPtr.Zero)
             {
@@ -317,13 +330,29 @@ namespace AGS.Editor
             return sRet;
         }
 
+        /// <summary>
+        /// Gets the folder where the engine writes files on Linux
+        /// </summary>
+        private static string GetLinuxDataFolderPath(string subFolder)
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), subFolder);
+        }
+
         public static string GetSystemProgramDataFolderPath()
         {
+            if (IsMonoRunning())
+            {
+                return GetLinuxDataFolderPath("ags-common");
+            }
             return GetSystemFolderPath(KnownFolders.ProgramData);
         }
 
         public static string GetSystemSaveFolderPath()
         {
+            if (IsMonoRunning())
+            {
+                return GetLinuxDataFolderPath("ags");
+            }
             return GetSystemFolderPath(KnownFolders.SavedGames);
         }
 
@@ -708,6 +737,12 @@ namespace AGS.Editor
             Icon icon = null;
 
             Bitmap bitmap = new Bitmap(image);
+            if (IsMonoRunning())
+            {
+                // There are no unmanaged handles which we have to destroy
+                return Icon.FromHandle(bitmap.GetHicon());
+            }
+
             IntPtr UnmanagedIconHandle = bitmap.GetHicon();
 
             // Clone FromHandle result so we can destroy the unmanaged handle version of the icon before the converted object is passed out.
@@ -809,8 +844,8 @@ namespace AGS.Editor
             {
                 if (Utilities.IsMonoRunning())
                 {
-                    // FIXME - this probably needs to be more platform specific
-                    Process.Start(path);
+                    // There's no common way to select a file, so only open a folder
+                    Process.Start(Path.GetDirectoryName(path));
                 }
                 else
                 {
@@ -822,7 +857,6 @@ namespace AGS.Editor
             {
                 if (Utilities.IsMonoRunning())
                 {
-                    // FIXME - this probably needs to be more platform specific
                     Process.Start(path);
                 }
                 else
@@ -836,6 +870,10 @@ namespace AGS.Editor
 
         public static bool OpenFileInExternalProgram(string filePath)
         {
+            if (IsMonoRunning())
+            {
+                return Process.Start(filePath) != null;
+            }
             return Process.Start(filePath, filePath) != null;
         }
 

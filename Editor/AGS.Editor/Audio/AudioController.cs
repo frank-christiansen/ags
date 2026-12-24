@@ -9,6 +9,9 @@ namespace AGS.Editor
 
         public IAudioPreviewer CreatePlayback(AudioClip clip)
         {
+#if AGS_UNIX
+            return new SDLPlayer(clip);
+#else
             if (clip.FileType == AudioClipFileType.MIDI)
             {
                 return new MidiPlayer(clip);
@@ -17,6 +20,7 @@ namespace AGS.Editor
             {
                 return new IrrklangPlayer(clip);
             }
+#endif
         }
 
         public static AudioController Instance

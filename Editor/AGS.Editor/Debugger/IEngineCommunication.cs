@@ -12,6 +12,10 @@ namespace AGS.Editor
 
         bool SupportedOnCurrentSystem { get; }
         string InstanceIdentifier { get; }
+        /// <summary>
+        /// Value of the engine's "--debugger" command line argument
+        /// </summary>
+        string EngineArgument { get; }
         void ResetWithCurrentPath();
         void SendMessage(string data);
         void Dispose();

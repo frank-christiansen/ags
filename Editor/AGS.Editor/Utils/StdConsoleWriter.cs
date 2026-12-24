@@ -15,7 +15,7 @@ namespace AGS.Editor
             // for some reason Console.IsOutputRedirect is not working for me in the old cmd.exe
             // we only want to attach if output is not being redirected
             var stdout = Console.OpenStandardOutput();
-            if (stdout == Stream.Null)
+            if (stdout == Stream.Null && !Utilities.IsMonoRunning())
             {
                 _attached = AttachConsole(ATTACH_PARENT_PROCESS);
             }

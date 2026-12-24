@@ -282,7 +282,8 @@ namespace AGS.Editor
             _grid.MaxScrollY = Math.Max(0, full_height - grid_height);
 
             // Set virtual preview height (the virtual size of the contents within the font preview)
-            AutoScrollMinSize = new Size(0, (int)(full_height * _scaling));
+            // Mono throws an exception on zero width, if the control is temporarily made too small
+            AutoScrollMinSize = new Size(Utilities.IsMonoRunning() ? 1 : 0, (int)(full_height * _scaling));
         }
 
         private Point ControlToGrid(int x, int y)

@@ -70,6 +70,9 @@ namespace AGS.Editor.Components
             _guiController.SetMenuItemEnabled(this, STEP_INTO_COMMAND, false);
             _guiController.SetMenuItemEnabled(this, PAUSE_COMMAND, false);
             _guiController.SetMenuItemEnabled(this, STOP_COMMAND, false);
+            // Engine only has the setup program on Windows
+            if (Utilities.IsMonoRunning())
+                _guiController.SetMenuItemEnabled(this, SETUP_GAME_COMMAND, false);
 
             MenuCommand buildIcon = new MenuCommand(COMPILE_GAME_COMMAND, "Build game EXE (F7)", "BuildIcon");
             MenuCommand runIcon = new MenuCommand(RUN_COMMAND, "Run (F5)", "RunIcon");
@@ -126,6 +129,9 @@ namespace AGS.Editor.Components
             else if (newState == DebugState.Paused)
             {
                 _guiController.SetTitleBarPrefix("[Break] ");
+                // Engine cannot switch to the Editor's window by itself anywhere but on Windows
+                if (Utilities.IsMonoRunning())
+                    _guiController.ActivateMainWindow();
             }
             else
             {

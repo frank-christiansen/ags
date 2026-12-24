@@ -393,10 +393,12 @@ namespace AGS.Editor
             int backgroundNumber = cmbBackgrounds.SelectedIndex;
             if (backgroundNumber < _room.BackgroundCount)
             {
-                e.Graphics.SetClip(new Rectangle(0, 0, _state.RoomSizeToWindow(_room.Width), _state.RoomSizeToWindow(_room.Height)));
+                Rectangle clip = new Rectangle(0, 0, _state.RoomSizeToWindow(_room.Width), _state.RoomSizeToWindow(_room.Height));
+                e.Graphics.SetClip(clip);
                 IntPtr hdc = e.Graphics.GetHdc();
-                Factory.NativeProxy.CreateBuffer(bufferedPanel1.ClientSize.Width + SystemInformation.VerticalScrollBarWidth,
-                    bufferedPanel1.ClientSize.Height + SystemInformation.HorizontalScrollBarHeight);
+                Factory.NativeProxy.CreateBuffer(
+                    Math.Min(clip.Width, bufferedPanel1.ClientSize.Width + SystemInformation.VerticalScrollBarWidth),
+                    Math.Min(clip.Height, bufferedPanel1.ClientSize.Height + SystemInformation.HorizontalScrollBarHeight));
                 // Adjust co-ordinates using original scale factor so that it lines
                 // up with objects, etc
                 int drawOffsX = _state.RoomXToWindow(0);

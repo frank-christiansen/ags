@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 
@@ -14,6 +15,13 @@ namespace AGS.Editor
         public const string LINUX_LIB64_DIR = "lib64";
         public const string LINUX_LICENSES_DIR = "licenses";
         public const string LINUX_DATA_DIR = "data";
+#if AGS_UNIX
+        // Editor uses the engine which was built for the current system, therefore everything
+        // that may be missing is optional, as the engine looks for system libraries too
+        private const bool REQUIRE_ALL_FILES = false;
+#else
+        private const bool REQUIRE_ALL_FILES = true;
+#endif
         private IList<string> _plugins = new List<string>();
 
         private string GetScriptFileNameFromBasename(string basename)
@@ -52,6 +60,14 @@ namespace AGS.Editor
             }
             paths.Add("ags32", linuxDir);
             paths.Add("ags64", linuxDir);
+            if (!REQUIRE_ALL_FILES)
+            {
+                foreach (string file in new List<string>(paths.Keys))
+                {
+                    if (file != "ags64" && !File.Exists(Path.Combine(linuxDir, file)))
+                        paths.Remove(file);
+                }
+            }
             return paths;
         }
 
@@ -87,7 +103,7 @@ namespace AGS.Editor
                 if(has32bit || has64bit)
                 {
                     _plugins.Add(soName);
-                    if (!has32bit) errors.Add(new CompileWarning("Linux: plugin " + soName + " is missing for 32-bit."));
+                    if (!has32bit && REQUIRE_ALL_FILES) errors.Add(new CompileWarning("Linux: plugin " + soName + " is missing for 32-bit."));
                     if (!has64bit) errors.Add(new CompileWarning("Linux: plugin " + soName + " is missing for 64-bit."));
                 }
                 else
@@ -194,8 +210,24 @@ fi
             byte[] bytes = Encoding.UTF8.GetBytes(scriptText);
             stream.Write(bytes, 0, bytes.Length);
             stream.Close();
+#if AGS_UNIX
+            MakeExecutable(scriptFileName);
+            MakeExecutable(GetCompiledPath(LINUX_DATA_DIR, "ags64"));
+            if (File.Exists(GetCompiledPath(LINUX_DATA_DIR, "ags32")))
+                MakeExecutable(GetCompiledPath(LINUX_DATA_DIR, "ags32"));
+#endif
             return true;
         }
+
+#if AGS_UNIX
+        [DllImport("libc", EntryPoint = "chmod")]
+        private static extern int ChangeMode(string path, uint mode);
+
+        private static void MakeExecutable(string fileName)
+        {
+            ChangeMode(fileName, 0x1ED); // rwxr-xr-x
+        }
+#endif
 
         public override string Name
         {

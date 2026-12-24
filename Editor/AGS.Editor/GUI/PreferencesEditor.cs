@@ -213,7 +213,7 @@ namespace AGS.Editor
 
 		private void btnSelectPaintProgram_Click(object sender, EventArgs e)
 		{
-			string selectedFile = Factory.GUIController.ShowOpenFileDialog("Select paint program to use", "Executable files (*.exe)|*.exe", false);
+			string selectedFile = Factory.GUIController.ShowOpenFileDialog("Select paint program to use", Utilities.IsMonoRunning() ? "All files (*.*)|*.*" : "Executable files (*.exe)|*.exe", false);
 			if (!string.IsNullOrEmpty(selectedFile))
 			{
                 if (System.IO.File.Exists(selectedFile))

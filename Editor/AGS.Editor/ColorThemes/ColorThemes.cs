@@ -121,6 +121,12 @@ namespace AGS.Editor
                     Directory.CreateDirectory(DiskDir);
                 }
 
+                if (Utilities.IsMonoRunning())
+                {
+                    Process.Start(DiskDir);
+                    return;
+                }
+
                 ProcessStartInfo startInfo = new ProcessStartInfo
                 {
                     UseShellExecute = false,

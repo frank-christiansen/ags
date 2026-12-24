@@ -73,6 +73,12 @@ namespace AGS.Editor.Utils
 
         public static uint GetZoneIdentifier(string path)
         {
+            // Alternate streams are a feature of the Windows file system
+            if (Utilities.IsMonoRunning())
+            {
+                return URLZONE_LOCAL_MACHINE;
+            }
+
             string[] text = ReadTextFromAlternateStream(path, "Zone.Identifier");
             string[] keyValue;
 

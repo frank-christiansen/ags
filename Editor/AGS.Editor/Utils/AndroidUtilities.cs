@@ -156,6 +156,21 @@ namespace AGS.Editor.Utils
             }
         }
 
+        public static string GradlewScriptName
+        {
+            get { return Utilities.IsMonoRunning() ? "gradlew" : "gradlew.bat"; }
+        }
+
+        private static bool RunInShell(string command, string working_dir, bool show_window = true)
+        {
+            return RunCommand(
+                       command: "/bin/sh",
+                       args: "-c \"" + command.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"",
+                       working_dir: working_dir,
+                       show_window: show_window
+                       );
+        }
+
         private static bool RunInCmdEXE(string command, string working_dir, bool show_window = true)
         {
             return RunCommand(
@@ -169,6 +184,13 @@ namespace AGS.Editor.Utils
         private static string GetPrefixEnv()
         {
             string cmd = "";
+            if (Utilities.IsMonoRunning())
+            {
+                cmd += "export JAVA_HOME='" + GetJavaHome() + "'; ";
+                cmd += "export ANDROID_HOME='" + GetAndroidHome() + "'; ";
+                cmd += "export PATH=\"$JAVA_HOME/bin:$PATH\"; ";
+                return cmd;
+            }
             cmd += "set \"JAVA_HOME=" + GetJavaHome() + "\" & ";
             cmd += "set \"ANDROID_HOME=" + GetAndroidHome() + "\" & ";
             cmd += "set \"PATH=%JAVA_HOME%\\bin:%PATH%\" & ";
@@ -178,6 +200,13 @@ namespace AGS.Editor.Utils
         private static bool RunGradlewTaskByName(string task_str, string working_dir, bool use_daemon = false, bool show_window = true)
         {
             string cmd = GetPrefixEnv();
+            if (Utilities.IsMonoRunning())
+            {
+                cmd += "sh ./gradlew ";
+                if (!use_daemon) cmd += "--no-daemon ";
+                cmd += task_str;
+                return RunInShell(cmd, working_dir, show_window);
+            }
             cmd += "gradlew.bat ";
             if (!use_daemon) cmd += "--no-daemon ";
             cmd += task_str + " & ";
@@ -195,6 +224,10 @@ namespace AGS.Editor.Utils
         public static bool RunGradlewStop(string working_dir)
         {
             string cmd = GetPrefixEnv();
+            if (Utilities.IsMonoRunning())
+            {
+                return RunInShell(cmd + "sh ./gradlew --stop", working_dir, show_window: false);
+            }
             cmd += "gradlew.bat --stop";
             return RunInCmdEXE(cmd, working_dir, show_window: false);
         }
@@ -205,6 +238,10 @@ namespace AGS.Editor.Utils
             if (String.IsNullOrEmpty(sdkManager)) return false;
 
             string cmd = GetPrefixEnv();
+            if (Utilities.IsMonoRunning())
+            {
+                return RunInShell(cmd + "'" + sdkManager + "' " + parameters, working_dir, show_window: true);
+            }
             cmd += sdkManager + " " + parameters;
 
             return RunInCmdEXE(cmd, working_dir, show_window: true);
@@ -247,9 +284,9 @@ namespace AGS.Editor.Utils
         private static List<string> GetPossibleSdkManagerPaths(string sdk_home_path)
         {
             List<string> possible_paths = new List<string>();
-            possible_paths.Add(Path.Combine(sdk_home_path, "cmdline-tools\\latest\\bin\\sdkmanager"));
-            possible_paths.Add(Path.Combine(sdk_home_path, "cmdline-tools\\bin\\sdkmanager"));
-            possible_paths.Add(Path.Combine(sdk_home_path, "tools\\bin\\sdkmanager"));
+            possible_paths.Add(Path.Combine(sdk_home_path, Path.Combine("cmdline-tools", "latest", "bin", "sdkmanager")));
+            possible_paths.Add(Path.Combine(sdk_home_path, Path.Combine("cmdline-tools", "bin", "sdkmanager")));
+            possible_paths.Add(Path.Combine(sdk_home_path, Path.Combine("tools", "bin", "sdkmanager")));
             return possible_paths;
         }
 
@@ -270,12 +307,12 @@ namespace AGS.Editor.Utils
 
         private static string GetJavacPath()
         {
-            return Path.Combine(GetJavaHome(), "bin\\javac");
+            return Path.Combine(GetJavaHome(), Path.Combine("bin", "javac"));
         }
 
         private static string GetKeytoolPath()
         {
-            return Path.Combine(GetJavaHome(), "bin\\keytool");
+            return Path.Combine(GetJavaHome(), Path.Combine("bin", "keytool"));
         }
 
         private static bool IsExecutableAvailable(string path)
@@ -297,7 +334,7 @@ namespace AGS.Editor.Utils
 
             if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) return false;
 
-            if (IsExecutableAvailable(Path.Combine(path, "bin\\javac")) && IsExecutableAvailable(Path.Combine(path, "bin\\keytool")))
+            if (IsExecutableAvailable(Path.Combine(path, Path.Combine("bin", "javac"))) && IsExecutableAvailable(Path.Combine(path, Path.Combine("bin", "keytool"))))
             {
                 foundInDir = path;
                 return true;

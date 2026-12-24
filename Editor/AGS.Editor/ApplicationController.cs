@@ -233,6 +233,11 @@ namespace AGS.Editor
 
         public void UnhandledErrorHandler(Exception ex)
         {
+            if (Utilities.IsMonoRunning())
+            {
+                Console.Error.WriteLine(ex.ToString());
+            }
+
             try
             {
                 Bitmap screenShot = null; // disable CaptureScreenshot();

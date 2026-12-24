@@ -34,7 +34,7 @@ namespace AGS.Editor
 				{
 					_templateSaveAndExit = true;
 				}
-				else if (arg.StartsWith("/") || arg.StartsWith("-"))
+				else if ((arg.StartsWith("/") && !(Path.DirectorySeparatorChar == '/' && File.Exists(arg))) || arg.StartsWith("-"))
 				{
                     _unknownArgs.Add(arg);
 				}

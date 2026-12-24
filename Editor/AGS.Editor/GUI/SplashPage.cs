@@ -83,7 +83,7 @@ namespace AGS.Editor
             lblMainVersion.Font = new Font(Design.FontName, Design.VersionFontPt, FontStyle.Bold);
             lblMainVersion.Text = AGS.Types.Version.AGS_EDITOR_FRIENDLY_VERSION;
             // Have main version frame be located 2 pixel away from the top-right control border
-            lblMainVersion.Left = this.Width - lblMainVersion.Width - this.Padding.Right;
+            lblMainVersion.Left = this.Width - lblMainVersion.PreferredWidth - this.Padding.Right;
             lblMainVersion.Top = this.Padding.Top;
 
             picCup.Visible = true;

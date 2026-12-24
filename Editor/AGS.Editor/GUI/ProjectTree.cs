@@ -24,6 +24,7 @@ namespace AGS.Editor
 		private DateTime _expandedAtTime = DateTime.MinValue;
         private string _expandedNode = null;
         private string _selectedNode;
+        private bool _beginningNodeEdit;
 
 
         public ProjectTree(TreeViewWithDragDrop projectTree)
@@ -247,7 +248,7 @@ namespace AGS.Editor
             TreeNode node = _projectTree.Nodes.FindUnique(nodeID, true);
             if (node != null)
             {
-                node.BeginEdit();
+                BeginNodeEdit(node);
             }
         }
 
@@ -445,7 +446,22 @@ namespace AGS.Editor
             if (e.KeyCode == Keys.F2)
             {
                 if (_projectTree.SelectedNode != null)
-                    _projectTree.SelectedNode.BeginEdit();
+                    BeginNodeEdit(_projectTree.SelectedNode);
+            }
+        }
+
+        private void BeginNodeEdit(TreeNode node)
+        {
+            _beginningNodeEdit = true;
+            try
+            {
+                node.BeginEdit();
+                if (Utilities.IsMonoRunning() && node.IsEditing)
+                    Hacks.ShowTreeViewEditBox(_projectTree);
+            }
+            finally
+            {
+                _beginningNodeEdit = false;
             }
         }
 
@@ -472,6 +488,11 @@ namespace AGS.Editor
         private void projectTree_BeforeLabelEdit(object sender, NodeLabelEditEventArgs e)
         {
             e.CancelEdit = true;
+            // Mono starts the edit immediately after any click on a selected node, which gets
+            // in a conflict with the double click, so only do this on the explicit request there
+            if (Utilities.IsMonoRunning() && !_beginningNodeEdit)
+                return;
+
             if (e.Node.Tag != null)
             {
                 ProjectTreeItem treeItem = ((ProjectTreeItem)e.Node.Tag);

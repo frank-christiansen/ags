@@ -40,6 +40,11 @@ namespace AGS.Editor
             get { return _instanceIdentifier; }
         }
 
+        public string EngineArgument
+        {
+            get { return "pipe=token:" + _instanceIdentifier; }
+        }
+
         private void MessageSenderThread()
         {
             while (!_shuttingDown)

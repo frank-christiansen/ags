@@ -1,6 +1,7 @@
 using AGS.Types;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -48,6 +49,33 @@ namespace AGS.Editor
         private bool _enabled;
         private List<Script> _scriptHeaders = new List<Script>();
 
+        /// <summary>
+        /// Gets path to the plugin's library on the current system.
+        /// In the game project plugins are always referred to by the name of a Windows library.
+        /// </summary>
+        public static string GetLibraryPath(string fileName)
+        {
+#if AGS_UNIX
+            return Path.Combine(LibraryDirectory, "lib" + Path.GetFileNameWithoutExtension(fileName) + ".so");
+#else
+            return fileName;
+#endif
+        }
+
+#if AGS_UNIX
+        /// <summary>
+        /// Same directory where the Linux build target takes plugins from.
+        /// </summary>
+        public static string LibraryDirectory
+        {
+            get
+            {
+                return Path.Combine(Factory.AGSEditor.EditorDirectory,
+                    Path.Combine(BuildTargetLinux.LINUX_DIR, BuildTargetLinux.LINUX_LIB64_DIR));
+            }
+        }
+#endif
+
         public NativePlugin(string fileName)
         {
             _editorInterface.version = 1;
@@ -58,7 +86,7 @@ namespace AGS.Editor
             _editorInterface.RegisterScriptHeader = Marshal.GetFunctionPointerForDelegate(NativePluginCallbacks.RegisterScriptHeaderDelegate);
             _editorInterface.UnregisterScriptHeader = Marshal.GetFunctionPointerForDelegate(NativePluginCallbacks.UnregisterScriptHeaderDelegate);
 
-            _dllHandle = NativeProxy.LoadLibrary(fileName);
+            _dllHandle = NativeProxy.LoadLibrary(GetLibraryPath(fileName));
             if (_dllHandle == IntPtr.Zero)
             {
                 throw new AGSEditorException("Unable to load plugin '" + fileName + "'. It may depend on another DLL that is missing.");
@@ -171,7 +199,7 @@ namespace AGS.Editor
         private void StartPlugin()
         {
             _pinnedHandle = GCHandle.Alloc(_editorInterface, GCHandleType.Pinned);
-			_editorInterface.vtablePtr = new IntPtr(_pinnedHandle.AddrOfPinnedObject().ToInt32() + IAGSEditorForNativePlugins.VTABLE_BYTE_OFFSET);
+			_editorInterface.vtablePtr = _pinnedHandle.AddrOfPinnedObject() + IAGSEditorForNativePlugins.VTABLE_BYTE_OFFSET;
             int retVal = _editorStartup(_editorInterface);
             if (retVal != 0)
             {

@@ -127,7 +127,7 @@ namespace AGS.Editor
 
         static DataFileWriter()
         {
-            TextEncoding = Encoding.Default;
+            TextEncoding = AGS.Types.Utilities.AnsiEncoding;
         }
 
         static Stream TryFileOpen(string fileName, FileAccess access)

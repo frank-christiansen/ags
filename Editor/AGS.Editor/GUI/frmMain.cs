@@ -38,6 +38,12 @@ namespace AGS.Editor
         public frmMain()
         {
             InitializeComponent();
+            if (Utilities.IsMonoRunning())
+            {
+                // Mono's MDI implementation does not work well with the docking windows
+                mainContainer.DocumentStyle = DocumentStyle.DockingSdi;
+                IsMdiContainer = false;
+            }
 
             _dockPanes.AddRange(GetStartupPanes());
             _layoutManager = new WindowsLayoutManager(mainContainer, _dockPanes);

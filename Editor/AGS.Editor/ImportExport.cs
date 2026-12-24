@@ -281,11 +281,11 @@ namespace AGS.Editor
                 string moduleVersion = ReadNullTerminatedString(reader);
 
                 int scriptLength = reader.ReadInt32();
-                string moduleScript = Encoding.Default.GetString(reader.ReadBytes(scriptLength)); // always ANSI
+                string moduleScript = AGS.Types.Utilities.AnsiEncoding.GetString(reader.ReadBytes(scriptLength)); // always ANSI
                 reader.ReadByte();  // discard the null terminating byte
 
                 scriptLength = reader.ReadInt32();
-                string moduleHeader = Encoding.Default.GetString(reader.ReadBytes(scriptLength)); // always ANSI
+                string moduleHeader = AGS.Types.Utilities.AnsiEncoding.GetString(reader.ReadBytes(scriptLength)); // always ANSI
                 reader.ReadByte();  // discard the null terminating byte
 
                 int uniqueKey = reader.ReadInt32();
@@ -438,7 +438,7 @@ namespace AGS.Editor
         {
             // NOTE: old game format: texts are always ANSI/ASCII
             int scriptHeaderLength = reader.ReadInt32() - 1;
-            string scriptHeaderText = Encoding.Default.GetString(reader.ReadBytes(scriptHeaderLength));
+            string scriptHeaderText = AGS.Types.Utilities.AnsiEncoding.GetString(reader.ReadBytes(scriptHeaderLength));
             string extraScript = "// Automatically converted interaction variables" + Environment.NewLine;
             foreach (OldInteractionVariable var in game.OldInteractionVariables)
             {
@@ -449,7 +449,7 @@ namespace AGS.Editor
             reader.ReadByte(); // skip the null terminator
 
             int globalScriptLength = reader.ReadInt32() - 1;
-            string globalScriptText = Encoding.Default.GetString(reader.ReadBytes(globalScriptLength));
+            string globalScriptText = AGS.Types.Utilities.AnsiEncoding.GetString(reader.ReadBytes(globalScriptLength));
             extraScript = "// Automatically converted interaction variables" + Environment.NewLine;
             foreach (OldInteractionVariable var in game.OldInteractionVariables)
             {
@@ -462,12 +462,12 @@ namespace AGS.Editor
 
 		private static string ReadNullTerminatedString(BinaryReader reader)
  		{
-			return Encoding.Default.GetString(ReadNullTerminatedStringAsBytes(reader, 0));
+			return AGS.Types.Utilities.AnsiEncoding.GetString(ReadNullTerminatedStringAsBytes(reader, 0));
 		}
 
 		private static string ReadNullTerminatedString(BinaryReader reader, int fixedLength)
 		{
-			return Encoding.Default.GetString(ReadNullTerminatedStringAsBytes(reader, fixedLength));
+			return AGS.Types.Utilities.AnsiEncoding.GetString(ReadNullTerminatedStringAsBytes(reader, fixedLength));
 		}
 
         private static byte[] ReadNullTerminatedStringAsBytes(BinaryReader reader, int fixedLength = 0)
@@ -538,7 +538,7 @@ namespace AGS.Editor
                         string roomScript = Factory.NativeProxy.LoadRoomScript(roomFileFullPath);
                         if (roomScript != null)
                         {
-                            StreamWriter sw = new StreamWriter(roomFileFullPath.Substring(0, roomFileFullPath.Length - 4) + ".asc", false, Encoding.Default);
+                            StreamWriter sw = new StreamWriter(roomFileFullPath.Substring(0, roomFileFullPath.Length - 4) + ".asc", false, AGS.Types.Utilities.AnsiEncoding);
                             sw.Write(roomScript);
                             sw.Close();
                         }
@@ -726,14 +726,14 @@ namespace AGS.Editor
             writer.Write((short)character.MovementSpeed);
             writer.Write((short)character.AnimationDelay);
             WriteZeros(writer, 606);
-            writer.Write(Encoding.Default.GetBytes(character.RealName)); // always ANSI
+            writer.Write(AGS.Types.Utilities.AnsiEncoding.GetBytes(character.RealName)); // always ANSI
             WriteZeros(writer, 40 - character.RealName.Length);
             string scriptName = character.ScriptName;
             if (scriptName.StartsWith("c"))
             {
                 scriptName = scriptName.Substring(1).ToUpperInvariant();
             }
-            writer.Write(Encoding.Default.GetBytes(scriptName)); // always ANSI
+            writer.Write(AGS.Types.Utilities.AnsiEncoding.GetBytes(scriptName)); // always ANSI
             WriteZeros(writer, 20 - scriptName.Length);
             writer.Write((short)0);
 

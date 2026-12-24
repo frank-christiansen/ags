@@ -1,149 +1,186 @@
 using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Xml;
 
 namespace AGS.Editor
 {
     /// <summary>
-    /// A niave first implementation just using a file. This should
-    /// be improved to use named pipes or something better.
+    /// Exchanges messages with the engine using files; this works on any system.
+    /// See FileBasedAGSDebugger in the engine for the other side of this.
     /// </summary>
     public class FileBasedEngineCommunication : IEngineCommunication
     {
         public event MessageReceivedHandler MessageReceived;
 
-        private const string DIRECTORY_FOR_FILES = ".";
-        private static readonly string SEND_MESSAGE_FILE = Path.Combine(DIRECTORY_FOR_FILES, "dbgsend.tmp");
-        private const string RECIEVE_MESSAGE_FILE = "dbgrecv.tmp";
+        // How long to wait for the engine to pick up a message
+        private const int SEND_TIMEOUT_MS = 30000;
 
-        private FileSystemWatcher _watcher;
+        private readonly string _instanceIdentifier;
+        private readonly string _directory;
+        private readonly string _sendFile;
+        private readonly string _sendPartFile;
+        private readonly string _receiveFile;
+        private readonly BlockingCollection<string> _receivedMessages = new BlockingCollection<string>();
+        private readonly ManualResetEventSlim _active = new ManualResetEventSlim(false);
+        private volatile bool _shuttingDown = false;
 
-        public FileBasedEngineCommunication() 
+        public FileBasedEngineCommunication()
         {
+            _instanceIdentifier = Process.GetCurrentProcess().Id.ToString();
+            _directory = Path.Combine(Path.GetTempPath(), "ags-editor-" + Path.GetRandomFileName());
+            _sendFile = Path.Combine(_directory, "dbgsend_" + _instanceIdentifier + ".tmp");
+            _sendPartFile = Path.Combine(_directory, "dbgsend_" + _instanceIdentifier + ".part");
+            _receiveFile = Path.Combine(_directory, "dbgrecv_" + _instanceIdentifier + ".tmp");
+
+            StartThread(ReceiverThread, "Engine message receiver thread");
+            // We use a separate thread to handle the messages, because the engine waits
+            // until each one is picked up, and handler may in turn wait for the engine
+            StartThread(MessageHandlerThread, "Engine message handler thread");
+        }
+
+        private static void StartThread(ThreadStart start, string name)
+        {
+            Thread thread = new Thread(start);
+            thread.Name = name;
+            thread.IsBackground = true;
+            thread.Start();
         }
 
         public string InstanceIdentifier
         {
-            get { return "None"; }
+            get { return _instanceIdentifier; }
         }
 
-		public bool SupportedOnCurrentSystem
-		{
-			get
-			{
-				// The FileSystemWatcher doesn't work on Win9x
-				return (System.Environment.OSVersion.Platform == PlatformID.Win32NT);
-			}
-		}
+        public string EngineArgument
+        {
+            get { return "file=token:" + _instanceIdentifier + ",dir:" + _directory; }
+        }
+
+        public bool SupportedOnCurrentSystem
+        {
+            get { return true; }
+        }
 
         public void ResetWithCurrentPath()
         {
-            if (_watcher != null)
-            {
-                _watcher.Created -= new FileSystemEventHandler(_watcher_Changed);
-                _watcher.Dispose();
-            }
-
-            Utilities.TryDeleteFile(SEND_MESSAGE_FILE);
-            Utilities.TryDeleteFile(Path.Combine(DIRECTORY_FOR_FILES, RECIEVE_MESSAGE_FILE));
-
-            string path = Path.Combine(Directory.GetCurrentDirectory(), DIRECTORY_FOR_FILES);
-            _watcher = new FileSystemWatcher(path, RECIEVE_MESSAGE_FILE);
-            _watcher.Changed += new FileSystemEventHandler(_watcher_Changed);
-            _watcher.NotifyFilter = NotifyFilters.LastWrite;
-            _watcher.EnableRaisingEvents = true;
         }
 
-        private void _watcher_Changed(object sender, FileSystemEventArgs e)
+        private void ReceiverThread()
         {
-			string data = null;
-            bool succeeded = false;
-            XmlDocument doc = null;
-            bool xmlFailedAlready = false;
-            while (!succeeded)
+            while (!_shuttingDown)
             {
-                try
+                _active.Wait();
+                string message = ReceiveMessage();
+                if (message != null)
                 {
-                    StreamReader sr = new StreamReader(e.FullPath);
-                    data = sr.ReadToEnd();
-                    sr.Close();
-                    doc = new XmlDocument();
-                    doc.LoadXml(data);
-                    succeeded = true;
+                    _receivedMessages.Add(message);
                 }
-                catch (FileNotFoundException)
+                else
                 {
-                    return;
+                    Thread.Sleep(1);
                 }
-                catch (IOException)
-                {
-                    System.Threading.Thread.Sleep(10);
-                }
-                catch (UnauthorizedAccessException)
-                {
-                    System.Threading.Thread.Sleep(10);
-                }
-                catch (XmlException ex)
-                {
-                    if (xmlFailedAlready)
-                    {
-                        throw new XmlException("Unable to load message: " + data, ex);
-                    }
-                    System.Threading.Thread.Sleep(100);
-                    xmlFailedAlready = true;
-                }
+            }
+        }
+
+        private string ReceiveMessage()
+        {
+            if (!File.Exists(_receiveFile))
+            {
+                return null;
             }
 
             try
             {
-                while (File.Exists(e.FullPath))
-                {
-                    try
-                    {
-                        File.Delete(e.FullPath);
-                    }
-                    catch (IOException)
-                    {
-                        // Unable to delete file
-                        System.Threading.Thread.Sleep(50);
-                    }
-                    catch (UnauthorizedAccessException)
-                    {
-                        // File in use (access denied)
-                        System.Threading.Thread.Sleep(50);
-                    }
-                }
+                string message = File.ReadAllText(_receiveFile, Encoding.UTF8);
+                File.Delete(_receiveFile);
+                return message;
             }
-            catch { }
-
-            if (MessageReceived != null)
+            catch (IOException)
             {
-                MessageReceived(doc);
+                return null; // try again later
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
+        private void MessageHandlerThread()
+        {
+            foreach (string message in _receivedMessages.GetConsumingEnumerable())
+            {
+                XmlDocument doc = new XmlDocument();
+                try
+                {
+                    doc.LoadXml(message);
+                }
+                catch (XmlException)
+                {
+                    continue;
+                }
+
+                if (MessageReceived != null)
+                {
+                    MessageReceived(doc);
+                }
             }
         }
 
         public void SendMessage(string data)
         {
-            int timeout = 0;
-            while ((File.Exists(SEND_MESSAGE_FILE)) && (timeout < 1000))
+            Stopwatch timer = Stopwatch.StartNew();
+            while (File.Exists(_sendFile))
             {
-                System.Threading.Thread.Sleep(3);
-                timeout++;
+                if (timer.ElapsedMilliseconds > SEND_TIMEOUT_MS)
+                {
+                    _active.Reset();
+                }
+                if (!_active.IsSet || _shuttingDown)
+                {
+                    return;
+                }
+                Thread.Sleep(1);
             }
 
-            StreamWriter sw = new StreamWriter(SEND_MESSAGE_FILE, false, Encoding.UTF8);
-            sw.Write(data);
-            sw.Close();
+            if (_active.IsSet)
+            {
+                // Write a temporary file and rename it, so the engine never reads a partial message
+                File.WriteAllText(_sendPartFile, data, new UTF8Encoding(false));
+                File.Move(_sendPartFile, _sendFile);
+            }
         }
 
-        public void ClientHasExited() { }
+        public void ClientHasExited()
+        {
+            // Pick up the last message, if there's any
+            string message = ReceiveMessage();
+            if (message != null)
+            {
+                _receivedMessages.Add(message);
+            }
+            _active.Reset();
+        }
 
-        public void NewClient() { }
+        public void NewClient()
+        {
+            Directory.CreateDirectory(_directory);
+            File.Delete(_sendFile);
+            _active.Set();
+        }
 
         public void Dispose()
         {
+            _shuttingDown = true;
+            _receivedMessages.CompleteAdding();
+            _active.Set(); // let the thread exit
+            if (Directory.Exists(_directory))
+            {
+                Directory.Delete(_directory, true);
+            }
         }
     }
 }

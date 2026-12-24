@@ -49,6 +49,14 @@ namespace AGS.Editor
             get { return _communicator.InstanceIdentifier; }
         }
 
+        /// <summary>
+        /// Value of the engine's "--debugger" command line argument
+        /// </summary>
+        public string EngineArgument
+        {
+            get { return _communicator.EngineArgument; }
+        }
+
         private void ChangeDebugState(DebugState newState)
         {
             _debugState = newState;
@@ -156,7 +164,9 @@ namespace AGS.Editor
         {
             string command = doc.DocumentElement.Attributes["Command"].InnerText;
 
-            _engineWindowHandle = new IntPtr(Convert.ToInt32(doc.DocumentElement.SelectSingleNode("EngineWindow").InnerText));
+            // Engine reports its window only on Windows
+            XmlNode engineWindowNode = doc.DocumentElement.SelectSingleNode("EngineWindow");
+            _engineWindowHandle = (engineWindowNode != null) ? new IntPtr(Convert.ToInt32(engineWindowNode.InnerText)) : IntPtr.Zero;
 
             if ((command == "BREAK") || (command == "ERROR"))
             {
@@ -293,15 +303,7 @@ namespace AGS.Editor
             ChangeDebugState(DebugState.Running);
             if (_engineWindowHandle != IntPtr.Zero)
             {
-                if (Utilities.IsMonoRunning())
-                {
-                    //Is there any way of doing this in mono? I couldn't find any.
-                    //I guess the user will have to bring the game back to focus by himself...                    
-                }
-                else
-                {
-                    NativeProxy.SetForegroundWindow(_engineWindowHandle);
-                }
+                NativeProxy.SetForegroundWindow(_engineWindowHandle);
             }
             SendMessageDirect("<Engine Command=\"" + command + "\" />");
         }

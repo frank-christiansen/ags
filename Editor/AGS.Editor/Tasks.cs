@@ -947,14 +947,14 @@ namespace AGS.Editor
 
         public void TestGame(bool withDebugger)
         {
-            string exePath = Path.Combine(AGSEditor.DEBUG_OUTPUT_DIRECTORY, Factory.AGSEditor.BaseGameFileName + ".exe");
+            string exePath = Path.Combine(AGSEditor.DEBUG_OUTPUT_DIRECTORY, Factory.AGSEditor.BaseGameFileName + AGSEditor.DEBUG_EXE_EXTENSION);
             string parameter = string.Empty;
                         
             if (withDebugger)
             {
                 string logDebugger = Factory.ComponentController.FindComponent<DebugLogComponent>()?.GetCmdLineLogGroupsAndLevels();
                 // debugger connection params
-                parameter = logDebugger + $" --debugger pipe=token:{Factory.AGSEditor.Debugger.InstanceIdentifier} --windowed";
+                parameter = logDebugger + $" --debugger \"{Factory.AGSEditor.Debugger.EngineArgument}\" --windowed";
             }
             else if (Factory.AGSEditor.Settings.TestGameWindowStyle == TestGameWindowStyle.Windowed)
             {

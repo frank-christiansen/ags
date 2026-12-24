@@ -22,6 +22,10 @@ namespace AGS.Editor
 
 		public static IntPtr GetWindowHandle(IAGSEditorForNativePlugins instance)
         {
+            if (Utilities.IsMonoRunning())
+            {
+                return Form.ActiveForm != null ? Form.ActiveForm.Handle : IntPtr.Zero;
+            }
             return GetActiveWindow();
         }
 

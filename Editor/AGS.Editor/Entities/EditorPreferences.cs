@@ -123,6 +123,7 @@ namespace AGS.Editor.Preferences
         const int MAX_RECENT_GAMES = 10;
         const int MAX_RECENT_SEARCHES = 10;
 
+        bool _handlingSettingsLoaded = false;
         SettingsLoadedEventHandler eventHandlerLoaded = null;
         ListChangedEventHandler eventHandlerRecentSearches = null;
         ListChangedEventHandler eventHandlerRecentGames = null;
@@ -178,7 +179,23 @@ namespace AGS.Editor.Preferences
         {
             // - called when the first setting is requested and caches all values
             // - base class will handle bad input so just logic fixes needed
+            // - under Mono this is called again as settings are changed below
+            if (_handlingSettingsLoaded)
+                return;
 
+            _handlingSettingsLoaded = true;
+            try
+            {
+                FixLoadedSettings();
+            }
+            finally
+            {
+                _handlingSettingsLoaded = false;
+            }
+        }
+
+        private void FixLoadedSettings()
+        {
             if (!UpgradedSettings)
             {
                 Upgrade();

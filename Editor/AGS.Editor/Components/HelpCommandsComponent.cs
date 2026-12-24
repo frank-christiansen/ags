@@ -51,6 +51,7 @@ namespace AGS.Editor.Components
         private const string ABOUT_AGS_COMMAND = "AboutAGS";
         private const string CRASH_EDITOR_COMMAND = "CrashEditor";
 
+        private const string ONLINE_MANUAL_URL = "https://adventuregamestudio.github.io/ags-manual/";
         private const string UPDATES_URL = "https://www.adventuregamestudio.co.uk/releases/versions.xml";
         private const int CHECK_UPDATES_TIMEOUT_MS = 30000; // 30 seconds
 
@@ -126,6 +127,11 @@ namespace AGS.Editor.Components
                 CheckForUpdates();
                 return;
             }
+            else if (Utilities.IsMonoRunning())
+            {
+                OpenHelpInDefaultViewer();
+                return;
+            }
             else if (!File.Exists(_helpFileName))
             {
                 _guiController.ShowMessage("The help file '" + _helpFileName + "' is missing. You may need to reinstall AGS.", MessageBoxIcon.Warning);
@@ -176,8 +182,30 @@ namespace AGS.Editor.Components
             LaunchHelp(_helpFileName, HelpNavigator.KeywordIndex, keyword);
         }
 
+        /// <summary>
+        /// Opens the manual when running under Mono, where Help class is not implemented.
+        /// There's no common way to open a certain topic then.
+        /// </summary>
+        private void OpenHelpInDefaultViewer()
+        {
+            if (File.Exists(_helpFileName))
+            {
+                Utilities.OpenFileInExternalProgram(_helpFileName);
+            }
+            else
+            {
+                LaunchBrowserAtPage(ONLINE_MANUAL_URL);
+            }
+        }
+
         private void LaunchHelp(string url, HelpNavigator command, object parameter)
         {
+            if (Utilities.IsMonoRunning())
+            {
+                OpenHelpInDefaultViewer();
+                return;
+            }
+
             Help.ShowHelp(GetHelpParentWindow(), url, command, parameter);
             AdjustHelpWindowSize();
         }
@@ -229,7 +257,7 @@ namespace AGS.Editor.Components
                 // but a note for the future implementors: WebClient.DownloadDataAsync does the very first
                 // step *synchronously*, and may hang the thread by trying to connect!
                 byte[] data = webClient.DownloadData(UPDATES_URL);
-                return Encoding.Default.GetString(data);
+                return AGS.Types.Utilities.AnsiEncoding.GetString(data);
             }
         }
 

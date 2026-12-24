@@ -12,7 +12,13 @@ namespace AGS.Editor
     [StructLayout(LayoutKind.Explicit)]
     public class IAGSEditorForNativePlugins
     {
-        public const int VTABLE_BYTE_OFFSET = 12;
+#if AGS_UNIX
+        // Native plugins are always 64-bit there
+        private const int POINTER_SIZE = 8;
+#else
+        private const int POINTER_SIZE = 4;
+#endif
+        public const int VTABLE_BYTE_OFFSET = POINTER_SIZE + 8;
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
 		public delegate IntPtr GetEditorHandleDelegate(IAGSEditorForNativePlugins instance);
@@ -25,18 +31,18 @@ namespace AGS.Editor
 
         [FieldOffset(0)]
         public IntPtr vtablePtr;
-        [FieldOffset(4)]
+        [FieldOffset(POINTER_SIZE)]
         public int version;
-        [FieldOffset(8)]
+        [FieldOffset(POINTER_SIZE + 4)]
         public int pluginID;
 
         [FieldOffset(VTABLE_BYTE_OFFSET)]
         public IntPtr GetEditorHandle;
-        [FieldOffset(VTABLE_BYTE_OFFSET + 4)]
+        [FieldOffset(VTABLE_BYTE_OFFSET + POINTER_SIZE)]
         public IntPtr GetWindowHandle;
-        [FieldOffset(VTABLE_BYTE_OFFSET + 8)]
+        [FieldOffset(VTABLE_BYTE_OFFSET + POINTER_SIZE * 2)]
         public IntPtr RegisterScriptHeader;
-        [FieldOffset(VTABLE_BYTE_OFFSET + 12)]
+        [FieldOffset(VTABLE_BYTE_OFFSET + POINTER_SIZE * 3)]
         public IntPtr UnregisterScriptHeader;
     }
 }

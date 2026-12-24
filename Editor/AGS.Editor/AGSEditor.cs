@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Windows.Forms;
 using System.Xml;
@@ -156,6 +157,14 @@ namespace AGS.Editor
         public const string COMPILED_DTA_FILE_NAME = "game28.dta";
         public const string CONFIG_FILE_NAME = "acsetup.cfg";
         public const string ENGINE_EXE_FILE_NAME = "acwin.exe";
+        // The engine and the game program used to test the game from the editor
+#if AGS_UNIX
+        public const string DEBUG_ENGINE_FILE_NAME = "ags";
+        public const string DEBUG_EXE_EXTENSION = ".bin";
+#else
+        public const string DEBUG_ENGINE_FILE_NAME = ENGINE_EXE_FILE_NAME;
+        public const string DEBUG_EXE_EXTENSION = ".exe";
+#endif
         public const string CUSTOM_ICON_FILE_NAME = "user.ico";
         public const string SETUP_ICON_FILE_NAME = "setup.ico";
         public const string SETUP_PROGRAM_SOURCE_FILE = "setup.dat";
@@ -202,7 +211,9 @@ namespace AGS.Editor
 
         private AGSEditor()
         {
-            _editorExePath = Process.GetCurrentProcess().MainModule.FileName;
+            // NOTE: process is a runtime program when running under Mono
+            _editorExePath = Utilities.IsMonoRunning() ?
+                Assembly.GetExecutingAssembly().Location : Process.GetCurrentProcess().MainModule.FileName;
 
             CreateAppSettings();
         }
@@ -336,7 +347,10 @@ namespace AGS.Editor
             AGSColor.ColorMapper = _colorMapper;
 
             _game = new Game();
-            _engineComms = new NamedPipesEngineCommunication();
+            if (Utilities.IsMonoRunning())
+                _engineComms = new FileBasedEngineCommunication();
+            else
+                _engineComms = new NamedPipesEngineCommunication();
             _debugger = new DebugController(_engineComms);
             _debugger.BreakAtLocation += new DebugController.BreakAtLocationHandler(_debugger_BreakAtLocation);
 

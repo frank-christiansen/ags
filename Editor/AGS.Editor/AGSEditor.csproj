@@ -101,23 +101,26 @@
     <CodeAnalysisRuleSet>MinimumRecommendedRules.ruleset</CodeAnalysisRuleSet>
     <Prefer32Bit>true</Prefer32Bit>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(OS)' == 'Unix'">
+    <DefineConstants>$(DefineConstants);AGS_UNIX</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
-    <Reference Condition="'$(Platform)' == 'AnyCPU'" Include="AGS.Native, Version=0.0.0.0, Culture=neutral, processorArchitecture=x86">
+    <Reference Condition="'$(OS)' != 'Unix' And '$(Platform)' == 'AnyCPU'" Include="AGS.Native, Version=0.0.0.0, Culture=neutral, processorArchitecture=x86">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\References\AGS.Native.dll</HintPath>
     </Reference>
-    <Reference Condition="'$(Platform)' == 'x64'" Include="AGS.Native, Version=0.0.0.0, Culture=neutral, processorArchitecture=x64">
+    <Reference Condition="'$(OS)' != 'Unix' And '$(Platform)' == 'x64'" Include="AGS.Native, Version=0.0.0.0, Culture=neutral, processorArchitecture=x64">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\References\x64\AGS.Native.dll</HintPath>
     </Reference>
-    <Reference Condition="'$(Platform)' == 'AnyCPU'" Include="irrKlang.NET4">
+    <Reference Condition="'$(OS)' != 'Unix' And '$(Platform)' == 'AnyCPU'" Include="irrKlang.NET4">
       <HintPath>..\References\irrKlang.NET4.dll</HintPath>
     </Reference>
     <Reference Include="Magick.NET-Q8-AnyCPU, Version=7.10.0.0, Culture=neutral, PublicKeyToken=2004825badfa91ec, processorArchitecture=MSIL">
       <HintPath>..\..\Solutions\packages\Magick.NET-Q8-AnyCPU.7.10.0\lib\net40\Magick.NET-Q8-AnyCPU.dll</HintPath>
       <Private>True</Private>
     </Reference>
-    <Reference Condition="'$(Platform)' == 'x64'" Include="irrKlang.NET4">
+    <Reference Condition="'$(OS)' != 'Unix' And '$(Platform)' == 'x64'" Include="irrKlang.NET4">
       <HintPath>..\References\x64\irrKlang.NET4.dll</HintPath>
     </Reference>
     <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
@@ -292,6 +295,7 @@
       <DependentUpon>ViewChooser.cs</DependentUpon>
     </Compile>
     <Compile Include="Hacks.cs" />
+    <Compile Include="Utils\MonoLabelFix.cs" />
     <Compile Include="ImportExport.cs" />
     <Compile Include="GUI\NumberEntryDialog.cs">
       <SubType>Form</SubType>
@@ -569,6 +573,10 @@
       <Project>{4771753A-641D-49B1-8096-0B431EAC413E}</Project>
       <Name>AGS.CScript.Compiler</Name>
     </ProjectReference>
+    <ProjectReference Condition="'$(OS)' == 'Unix'" Include="..\AGS.Native.Mono\AGS.Native.Mono.csproj">
+      <Project>{E8A5C0F4-7B1D-4E55-9C2C-5D3B8F1A6E21}</Project>
+      <Name>AGS.Native.Mono</Name>
+    </ProjectReference>
     <ProjectReference Include="..\AGS.Types\AGS.Types.csproj">
       <Project>{3EBBEDAB-214C-4201-BB5A-5152D56908DD}</Project>
       <Name>AGS.Types</Name>
@@ -731,11 +739,11 @@
     </EmbeddedResource>
   </ItemGroup>
   <ItemGroup>
-    <Content Condition="'$(Platform)' == 'AnyCPU'" Include="..\References\ikpMP3.dll">
+    <Content Condition="'$(OS)' != 'Unix' And '$(Platform)' == 'AnyCPU'" Include="..\References\ikpMP3.dll">
       <Link>ikpMP3.dll</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
-    <Content Condition="'$(Platform)' == 'x64'" Include="..\References\x64\ikpMP3.dll">
+    <Content Condition="'$(OS)' != 'Unix' And '$(Platform)' == 'x64'" Include="..\References\x64\ikpMP3.dll">
       <Link>ikpMP3.dll</Link>
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
@@ -1001,7 +1009,8 @@
     <Compile Include="AGSEditorController.cs" />
     <Compile Include="ApplicationController.cs" />
     <Compile Include="Audio\IAudioPreviewer.cs" />
-    <Compile Include="Audio\IrrklangPlayer.cs" />
+    <Compile Condition="'$(OS)' != 'Unix'" Include="Audio\IrrklangPlayer.cs" />
+    <Compile Condition="'$(OS)' == 'Unix'" Include="Audio\SDLPlayer.cs" />
     <Compile Include="AutoComplete.cs" />
     <Compile Include="BuildTargets\BuildTargetBase.cs" />
     <Compile Include="BuildTargets\BuildTargetDataFile.cs" />
@@ -1160,7 +1169,7 @@
       <DependentUpon>PreferencesEditor.cs</DependentUpon>
     </Compile>
     <Compile Include="InteractiveTasks.cs" />
-    <Compile Include="Audio\MidiPlayer.cs" />
+    <Compile Condition="'$(OS)' != 'Unix'" Include="Audio\MidiPlayer.cs" />
     <Compile Include="Panes\AudioEditor.cs">
       <SubType>UserControl</SubType>
     </Compile>
@@ -1316,9 +1325,8 @@
     </Content>
   </ItemGroup>
   <ItemGroup Condition="'$(OS)' == 'Unix'">
-    <NativeDLL Include="$(MSBuildThisFileDirectory)\..\..\runtimes\**\*.Native.dll.so" />
-    <Content Include="@(NativeDLL)">
-      <Copy>%(FileName)%(Extension)</Copy>
+    <Content Include="..\..\Solutions\packages\Magick.NET-Q8-AnyCPU.7.10.0\runtimes\linux-x64\native\Magick.NET-Q8-x64.Native.dll.so">
+      <Link>Magick.NET-Q8-x64.Native.dll.so</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
   </ItemGroup>

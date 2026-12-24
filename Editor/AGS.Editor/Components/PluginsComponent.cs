@@ -32,13 +32,22 @@ namespace AGS.Editor.Components
                 // Don't process our editor .net dlls
                 if (!fileName.StartsWith("ags."))
                 {
+#if !AGS_UNIX
                     LoadRuntimePluginIntoMemory(fileName);
+#endif
                 }
 				else if (fileName.StartsWith("ags.plugin."))
 				{
 					LoadEditorPluginIntoMemory(fileName);
 				}
             }
+
+#if AGS_UNIX
+            foreach (string libraryPath in Utilities.GetDirectoryFileList(NativePlugin.LibraryDirectory, "libags*.so"))
+            {
+                LoadRuntimePluginIntoMemory(Path.GetFileNameWithoutExtension(libraryPath).Substring("lib".Length).ToLower() + ".dll");
+            }
+#endif
 
             _guiController.RegisterIcon("PluginIcon", Resources.ResourceManager.GetIcon("plugin.ico"));
             _guiController.RegisterIcon("PluginDisabledIcon", Resources.ResourceManager.GetIcon("pluginDisabled.ico"));
@@ -235,7 +244,7 @@ namespace AGS.Editor.Components
         {
             foreach (NativePlugin plugin in _plugins)
             {
-                if (plugin.Enabled)
+                if (plugin.Enabled && File.Exists(Path.Combine(_agsEditor.EditorDirectory, plugin.FileName)))
                 {
                     fileNames.Add(Path.Combine(_agsEditor.EditorDirectory, plugin.FileName));
                 }
@@ -244,6 +253,7 @@ namespace AGS.Editor.Components
 
         private void AGSEditor_NewGameFilesExtracted()
         {
+#if !AGS_UNIX // cannot use Windows libraries from the template
             string gameDirectory = Directory.GetCurrentDirectory();
 
             foreach (string filePathName in Utilities.GetDirectoryFileList(gameDirectory, PLUGIN_SEARCH_MASK))
@@ -263,7 +273,7 @@ namespace AGS.Editor.Components
                     Directory.SetCurrentDirectory(gameDirectory);
                 }
             }
-
+#endif
         }
     }
 }

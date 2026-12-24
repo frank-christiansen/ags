@@ -14,7 +14,7 @@ namespace AGS.Editor
         public override IDictionary<string, string> GetRequiredLibraryPaths()
         {
             Dictionary<string, string> paths = new Dictionary<string, string>();
-            paths.Add(AGSEditor.ENGINE_EXE_FILE_NAME, Factory.AGSEditor.EditorDirectory);
+            paths.Add(AGSEditor.DEBUG_ENGINE_FILE_NAME, Factory.AGSEditor.EditorDirectory);
             return paths;
         }
 
@@ -36,7 +36,7 @@ namespace AGS.Editor
 
         public override void DeleteMainGameData(string name, CompileMessages errors)
         {
-            string filename = Path.Combine(Path.Combine(OutputDirectoryFullPath, DEBUG_DIRECTORY), name + ".exe");
+            string filename = Path.Combine(Path.Combine(OutputDirectoryFullPath, DEBUG_DIRECTORY), name + AGSEditor.DEBUG_EXE_EXTENSION);
             Utilities.ExecuteOrError(() => { Utilities.TryDeleteFile(filename); }, $"Failed to delete an old file {filename}.", errors);
         }
 
@@ -48,7 +48,7 @@ namespace AGS.Editor
                 return null;
             }
             CreateDebugMiniEXE(new string[] { AGSEditor.COMPILED_DTA_FILE_NAME },
-                Factory.AGSEditor.BaseGameFileName + ".exe");
+                Factory.AGSEditor.BaseGameFileName + AGSEditor.DEBUG_EXE_EXTENSION);
             Utilities.TryDeleteFile(AGSEditor.COMPILED_DTA_FILE_NAME);
             return null;
         }
@@ -64,14 +64,14 @@ namespace AGS.Editor
             try
             {
                 string baseGameFileName = Factory.AGSEditor.BaseGameFileName;
-                string exeFileName = baseGameFileName + ".exe";
+                string exeFileName = baseGameFileName + AGSEditor.DEBUG_EXE_EXTENSION;
                 BuildTargetWindows targetWin = BuildTargetsInfo.FindBuildTargetByName("Windows") as BuildTargetWindows;
                 if (targetWin == null)
                 {
                     errors.Add(new CompileError("Debug build depends on Windows build target being available! Your AGS installation may be corrupted!"));
                     return false;
                 }
-                string sourceEXE = Path.Combine(Factory.AGSEditor.EditorDirectory, AGSEditor.ENGINE_EXE_FILE_NAME);
+                string sourceEXE = Path.Combine(Factory.AGSEditor.EditorDirectory, AGSEditor.DEBUG_ENGINE_FILE_NAME);
                 File.Copy(sourceEXE, exeFileName, true);
                 BusyDialog.Show("Please wait while we prepare to run the game...", new BusyDialog.ProcessingHandler(CreateDebugFiles), errors);
                 if (errors.HasErrors)
@@ -103,6 +103,15 @@ namespace AGS.Editor
                         File.Copy(cfgFilePath, GetDebugPath(AGSEditor.CONFIG_FILE_NAME), true);
                     }
                 }
+#if AGS_UNIX
+                // Copy plugins; the common ones may be built into the engine
+                foreach (Plugin plugin in Factory.AGSEditor.CurrentGame.Plugins)
+                {
+                    string pluginPath = NativePlugin.GetLibraryPath(plugin.FileName);
+                    if (File.Exists(pluginPath))
+                        File.Copy(pluginPath, GetDebugPath(Path.GetFileName(pluginPath)), true);
+                }
+#else
                 // Copy DLLs
                 File.Copy(Path.Combine(Factory.AGSEditor.EditorDirectory, "SDL2.dll"), GetDebugPath("SDL2.dll"), true);
                 // Copy plugins
@@ -110,6 +119,7 @@ namespace AGS.Editor
                 {
                     File.Copy(Path.Combine(Factory.AGSEditor.EditorDirectory, plugin.FileName), GetDebugPath(plugin.FileName), true);
                 }
+#endif
 
                 // Copy files from Compiled/Data to Compiled/Windows, because this is currently where game will be looking them up
                 targetWin.CopyAuxiliaryGameFiles(Path.Combine(AGSEditor.OUTPUT_DIRECTORY, AGSEditor.DATA_OUTPUT_DIRECTORY), false, errors);

@@ -74,7 +74,7 @@ namespace AGS.Editor
 
         private GUIController()
         {
-            InstalledFonts = new InstalledFontCollection().Families.ToDictionary(t => t.Name, t => t.Name);
+            InstalledFonts = new InstalledFontCollection().Families.Select(f => f.Name).Distinct().ToDictionary(n => n, n => n);
             _menuItems = new Dictionary<string, IEditorComponent>();
             _imageList.ColorDepth = ColorDepth.Depth32Bit; // support 32-bit icons
             Factory.Events.GamePostLoad += Events_GamePostLoad;
@@ -413,6 +413,11 @@ namespace AGS.Editor
         /// <summary>
         /// Adds or shows existing ContentDocument on the available dock site.
         /// </summary>
+        public void ActivateMainWindow()
+        {
+            _mainForm.Activate();
+        }
+
         public void AddOrShowPane(ContentDocument pane)
         {
             _mainForm.AddOrShowPane(pane);

@@ -167,9 +167,26 @@ namespace AGS.Editor
             return null;
         }
 
+        /// <summary>
+        /// Finds menu items by name among all the nested menus.
+        /// NOTE: Mono's implementation of ToolStripItemCollection.Find() ignores the nested items.
+        /// </summary>
+        private static ToolStripItem[] FindMenuItems(ToolStripItemCollection items, string id)
+        {
+            List<ToolStripItem> results = new List<ToolStripItem>();
+            foreach (ToolStripItem item in items)
+            {
+                if (string.Equals(item.Name, id, StringComparison.OrdinalIgnoreCase))
+                    results.Add(item);
+                if (item is ToolStripDropDownItem)
+                    results.AddRange(FindMenuItems(((ToolStripDropDownItem)item).DropDownItems, id));
+            }
+            return results.ToArray();
+        }
+
         public void SetMenuItemEnabled(string id, bool enabled)
         {
-            ToolStripItem[] results = _mainMenu.Items.Find(id, true);
+            ToolStripItem[] results = FindMenuItems(_mainMenu.Items, id);
             if (results.Length == 0)
             {
                 throw new AGSEditorException("Menu item does not exist: " + id);
@@ -254,7 +271,7 @@ namespace AGS.Editor
         public void ReplaceMenuItemSubcommands(string commandId, IList<MenuCommand> commands)
         {
             // Find the existing menu item
-            ToolStripItem[] results = _mainMenu.Items.Find(commandId, true);
+            ToolStripItem[] results = FindMenuItems(_mainMenu.Items, commandId);
             if (results.Length == 0)
             {
                 throw new AGSEditorException("Menu item does not exist: " + commandId);

@@ -28,6 +28,8 @@ namespace AGS.Editor
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if (Utilities.IsMonoRunning())
+                MonoLabelFix.Install();
             RunApplication(args);
             return _exitCode;
         }

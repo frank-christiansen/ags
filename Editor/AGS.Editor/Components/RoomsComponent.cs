@@ -506,7 +506,7 @@ namespace AGS.Editor.Components
                     roomScript = "// room script file\r\n";
                 }
                 // NOTE: old game format: texts are always ANSI/ASCII
-                StreamWriter sw = new StreamWriter(scriptFile, false, Encoding.Default);
+                StreamWriter sw = new StreamWriter(scriptFile, false, AGS.Types.Utilities.AnsiEncoding);
                 sw.Write(roomScript);
                 sw.Close();
             }

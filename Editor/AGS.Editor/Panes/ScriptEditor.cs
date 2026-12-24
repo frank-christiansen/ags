@@ -207,11 +207,8 @@ namespace AGS.Editor
             {
                 if (DateTime.Now.Subtract(_script.LastSavedAt).TotalSeconds > 2)
                 {
-                    if (!Utilities.IsMonoRunning() && Utilities.IsThisApplicationCurrentlyActive())
+                    if (Utilities.IsThisApplicationCurrentlyActive())
                     {
-                        //On Mono can't use the Win API to check if application is in focus.
-                        //Hopefully the prompt will be triggered by its second usage,
-                        //when the main window is activated.
                         PromptUserThatFileHasChangedExternally();
                     }
                     else

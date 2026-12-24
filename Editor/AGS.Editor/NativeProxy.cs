@@ -5,17 +5,43 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
+#if AGS_UNIX
+using NativeHDC = System.IntPtr;
+#else
+using NativeHDC = System.Int32;
+#endif
 
 namespace AGS.Editor
 {
     class NativeProxy : IDisposable
     {
+#if AGS_UNIX
+        private const int RTLD_NOW = 2;
+
+        [DllImport("libdl.so.2", EntryPoint = "dlopen")]
+        private static extern IntPtr LoadLibrary(string dllToLoad, int flags);
+        [DllImport("libdl.so.2", EntryPoint = "dlsym")]
+        public static extern IntPtr GetProcAddress(IntPtr hModule, string procedureName);
+        [DllImport("libdl.so.2", EntryPoint = "dlclose")]
+        private static extern int CloseLibrary(IntPtr hModule);
+
+        public static IntPtr LoadLibrary(string dllToLoad)
+        {
+            return LoadLibrary(dllToLoad, RTLD_NOW);
+        }
+
+        public static bool FreeLibrary(IntPtr hModule)
+        {
+            return CloseLibrary(hModule) == 0;
+        }
+#else
         [DllImport("kernel32.dll")]
         public static extern IntPtr LoadLibrary(string dllToLoad);
         [DllImport("kernel32.dll")]
         public static extern IntPtr GetProcAddress(IntPtr hModule, string procedureName);
         [DllImport("kernel32.dll")]
         public static extern bool FreeLibrary(IntPtr hModule);
+#endif
         [DllImport("user32.dll")]
         public static extern bool SetForegroundWindow(IntPtr hWnd);
 
@@ -87,14 +113,14 @@ namespace AGS.Editor
 
         public void DrawGUI(IntPtr hdc, int x, int y, GUI gui, int resolutionFactor, float scale, int ctrlTransparency, int selectedControl)
         {
-            _native.DrawGUI((int)hdc, x, y, gui, resolutionFactor, scale, ctrlTransparency, selectedControl);
+            _native.DrawGUI((NativeHDC)hdc, x, y, gui, resolutionFactor, scale, ctrlTransparency, selectedControl);
         }
 
         public void DrawSprite(IntPtr hdc, int x, int y, int spriteNum)
         {
 			lock (_spriteSetLock)
 			{
-				_native.DrawSprite((int)hdc, x, y, spriteNum, false);
+				_native.DrawSprite((NativeHDC)hdc, x, y, spriteNum, false);
 			}
         }
 
@@ -102,7 +128,7 @@ namespace AGS.Editor
         {
 			lock (_spriteSetLock)
 			{
-				_native.DrawSprite((int)hdc, x, y, spriteNum, flipImage);
+				_native.DrawSprite((NativeHDC)hdc, x, y, spriteNum, flipImage);
 			}
         }
 
@@ -122,7 +148,7 @@ namespace AGS.Editor
                 int col_count, int row_count, int first_cell,
                 float scaling)
         {
-            _native.DrawFont((int)hdc, fontNum, ansi_mode, only_valid_chars,
+            _native.DrawFont((NativeHDC)hdc, fontNum, ansi_mode, only_valid_chars,
                 dc_atx, dc_aty, draw_atx, draw_aty,
                 cell_w, cell_h, cell_space_x, cell_space_y,
                 col_count, row_count, first_cell, scaling);
@@ -132,27 +158,27 @@ namespace AGS.Editor
             int dc_atx, int dc_aty, int dc_width, int dc_height,
             int text_atx, int text_aty, int max_width, float scaling)
         {
-            _native.DrawTextUsingFont((int)hdc, text, fontNum, rightToLeft, draw_outline, dc_atx, dc_aty, dc_width, dc_height, text_atx, text_aty, max_width, scaling);
+            _native.DrawTextUsingFont((NativeHDC)hdc, text, fontNum, rightToLeft, draw_outline, dc_atx, dc_aty, dc_width, dc_height, text_atx, text_aty, max_width, scaling);
         }
 
         public void DrawSprite(IntPtr hdc, int x, int y, int width, int height, int spriteNum, bool flipImage = false)
         {
 			lock (_spriteSetLock)
 			{
-				_native.DrawSprite((int)hdc, x, y, width, height, spriteNum, flipImage);
+				_native.DrawSprite((NativeHDC)hdc, x, y, width, height, spriteNum, flipImage);
 			}
         }
 
         public void DrawBlockOfColour(IntPtr hdc, int x, int y, int width, int height, int colourNum)
         {
-            _native.DrawBlockOfColour((int)hdc, x, y, width, height, colourNum);
+            _native.DrawBlockOfColour((NativeHDC)hdc, x, y, width, height, colourNum);
         }
 
         public void DrawViewLoop(IntPtr hdc, ViewLoop loop, int x, int y, int sizeInPixels, List<int> selectedFrames)
         {
 			lock (_spriteSetLock)
 			{
-				_native.DrawViewLoop((int)hdc, loop, x, y, sizeInPixels, selectedFrames);
+				_native.DrawViewLoop((NativeHDC)hdc, loop, x, y, sizeInPixels, selectedFrames);
 			}
         }
 
@@ -360,7 +386,7 @@ namespace AGS.Editor
 
         public void DrawRoomBackground(IntPtr hDC, Room room, int x, int y, int backgroundNumber, float scaleFactor, RoomAreaMaskType maskType, int selectedArea, int maskTransparency)
         {
-            _native.DrawRoomBackground((int)hDC, room, x, y, backgroundNumber, scaleFactor, maskType, selectedArea, maskTransparency);
+            _native.DrawRoomBackground((NativeHDC)hDC, room, x, y, backgroundNumber, scaleFactor, maskType, selectedArea, maskTransparency);
         }
 
         public void ImportBackground(Room room, int backgroundNumber, Bitmap bmp, bool useExactPalette, bool sharePalette)
@@ -407,7 +433,7 @@ namespace AGS.Editor
 
         public void RenderBufferToHDC(IntPtr hDC)
         {
-            _native.RenderBufferToHDC((int)hDC);
+            _native.RenderBufferToHDC((NativeHDC)hDC);
         }
 
         public void DrawSpriteToBuffer(int spriteNum, int x, int y, float scale)
