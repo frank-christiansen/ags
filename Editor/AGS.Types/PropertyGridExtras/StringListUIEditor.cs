@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Drawing.Design;
 using System.Text;
+using System.Windows.Forms;
 using System.Windows.Forms.Design;
 
 // Based on an idea by Ozcan Degirmenci:
@@ -47,7 +48,15 @@ namespace AGS.Types
                 // prepare list
                 editor.Begin(editorService, value, valueList);
                 // show drop-down now
+                ContainerControl container = Form.ActiveForm;
                 editorService.DropDownControl(editor);
+                if (Environment.OSVersion.Platform == PlatformID.Unix && container != null)
+                {
+                    // Mono leaves the input focus in the closed drop-down
+                    while (container.ActiveControl is ContainerControl)
+                        container = (ContainerControl)container.ActiveControl;
+                    (container.ActiveControl ?? container).Focus();
+                }
                 // now we take the result
                 value = editor.Value;
                 // reset editor
