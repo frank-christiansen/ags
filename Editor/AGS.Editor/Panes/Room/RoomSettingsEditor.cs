@@ -35,6 +35,7 @@ namespace AGS.Editor
         private CharactersEditorFilter _characterLayer; // need to store the reference for special processing
         private bool _editorConstructed = false;
         private bool _mouseIsDown = false;
+        private ContextMenuStrip _contextMenu = null;
         private int _menuClickX;
         private int _menuClickY;
         private object _startNode; // track breadcrumbs path so that it can be compared when saving
@@ -91,6 +92,8 @@ namespace AGS.Editor
             this.SetStyle(ControlStyles.Selectable, true);
 
             InitializeComponent();
+            if (Utilities.IsMonoRunning())
+                lblMousePos.Left = lblMouse.Right; // text is wider than on Windows
             _room = room;
 
             _emptyLayer = new EmptyEditorFilter(bufferedPanel1, _room);
@@ -283,6 +286,9 @@ namespace AGS.Editor
             if (e.Menu.Items.Count > 0)
                 e.Menu.Items.Add(new ToolStripSeparator());
             PrepareContextMenu(e.Menu, e.X, e.Y);
+            // The common menu may be already shown on mouse down
+            if (_contextMenu != null)
+                _contextMenu.Close();
         }
 
         private string GetLayerItemUniqueID(IRoomEditorFilter layer, string itemName)
@@ -934,9 +940,9 @@ namespace AGS.Editor
 
         private void ShowContextMenu(int x, int y)
         {
-            ContextMenuStrip menu = new ContextMenuStrip();
-            PrepareContextMenu(menu, x, y);
-            menu.Show(bufferedPanel1, x, y);
+            _contextMenu = new ContextMenuStrip();
+            PrepareContextMenu(_contextMenu, x, y);
+            _contextMenu.Show(bufferedPanel1, x, y);
         }
 
         private void PrepareContextMenu(ContextMenuStrip menu, int x, int y)
