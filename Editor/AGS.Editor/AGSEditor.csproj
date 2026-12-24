@@ -296,7 +296,7 @@
     </Compile>
     <Compile Include="Hacks.cs" />
     <Compile Include="Utils\MonoControlFixes.cs" />
-    <Compile Include="Utils\MonoMouseWheelFilter.cs" />
+    <Compile Include="Utils\MonoInputFilter.cs" />
     <Compile Include="ImportExport.cs" />
     <Compile Include="GUI\NumberEntryDialog.cs">
       <SubType>Form</SubType>

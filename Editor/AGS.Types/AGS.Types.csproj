@@ -278,6 +278,7 @@
     <Compile Include="UnloadedRoom.cs" />
     <Compile Include="TextParser.cs" />
     <Compile Include="TextParserWord.cs" />
+    <Compile Include="MonoFocusFix.cs" />
     <Compile Include="Utilities.cs" />
     <Compile Include="ViewFrame.cs" />
     <Compile Include="ViewLoop.cs" />

@@ -238,6 +238,14 @@ namespace AGS.Controls
             Invalidate(true);
         }
 
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            // The focus may be changed again when the item click is handled
+            if (!HasNativeScroll && !Visible && IsHandleCreated)
+                BeginInvoke(new Action(AGS.Types.MonoFocusFix.RestoreFocus));
+        }
+
         /// <summary>
         /// Performs item scrolling by mouse wheel.
         /// Raises the System.Windows.Forms.Control.MouseWheel event.

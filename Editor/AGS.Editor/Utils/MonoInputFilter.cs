@@ -6,17 +6,21 @@ using System.Windows.Forms;
 namespace AGS.Editor
 {
     /// <summary>
-    /// Mono sends mouse wheel messages to the focused control only. This filter passes them
-    /// to the control under the mouse cursor instead, as it's customary on Linux desktops.
+    /// Works around Mono's problems in the input message handling:
+    /// - mouse wheel messages are sent to the focused control only; this filter passes them
+    ///   to the control under the mouse cursor instead, as it's customary on Linux desktops;
+    /// - pressing a key throws an exception if a drop-down menu itself has the input focus.
     /// </summary>
-    internal class MonoMouseWheelFilter : IMessageFilter
+    internal class MonoInputFilter : IMessageFilter
     {
+        private const int WM_KEYDOWN = 0x0100;
+        private const int WM_SYSKEYDOWN = 0x0104;
         private const int WM_MOUSEWHEEL = 0x020A;
 
         private readonly MethodInfo _sendMessage;
         private readonly Type _msgType;
 
-        public MonoMouseWheelFilter()
+        public MonoInputFilter()
         {
             Assembly forms = typeof(Control).Assembly;
             _msgType = forms.GetType("System.Windows.Forms.Msg");
@@ -30,6 +34,8 @@ namespace AGS.Editor
 
         public bool PreFilterMessage(ref Message m)
         {
+            if (m.Msg == WM_KEYDOWN || m.Msg == WM_SYSKEYDOWN)
+                return HandleKeyInDropDown(ref m);
             if (m.Msg != WM_MOUSEWHEEL || _sendMessage == null)
                 return false;
 
@@ -45,6 +51,18 @@ namespace AGS.Editor
             Point pos = hovered.PointToClient(Control.MousePosition);
             IntPtr lParam = (IntPtr)((pos.Y << 16) | (pos.X & 0xFFFF));
             _sendMessage.Invoke(null, new object[] { hovered.Handle, Enum.ToObject(_msgType, WM_MOUSEWHEEL), m.WParam, lParam });
+            return true;
+        }
+
+        private static bool HandleKeyInDropDown(ref Message m)
+        {
+            Control focused = Control.FromHandle(m.HWnd);
+            ToolStripDropDown dropDown = focused == null ? null : focused.TopLevelControl as ToolStripDropDown;
+            if (dropDown == null)
+                return false;
+
+            if ((Keys)m.WParam.ToInt32() == Keys.Escape)
+                dropDown.Close(ToolStripDropDownCloseReason.Keyboard);
             return true;
         }
 

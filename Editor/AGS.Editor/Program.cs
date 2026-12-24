@@ -31,7 +31,7 @@ namespace AGS.Editor
             if (Utilities.IsMonoRunning())
             {
                 MonoControlFixes.Install();
-                Application.AddMessageFilter(new MonoMouseWheelFilter());
+                Application.AddMessageFilter(new MonoInputFilter());
             }
             RunApplication(args);
             return _exitCode;
