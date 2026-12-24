@@ -194,6 +194,17 @@ namespace AGS.Editor.Preferences
             }
         }
 
+        public override void Save()
+        {
+            if (Utilities.IsMonoRunning())
+            {
+                // Mono does not notice when the contents of a default value have changed
+                RecentGames = RecentGames;
+                RecentSearches = RecentSearches;
+            }
+            base.Save();
+        }
+
         private void FixLoadedSettings()
         {
             if (!UpgradedSettings)
