@@ -13,6 +13,21 @@ namespace AGS.Controls
         public delegate void ContextMenuTriggerEventHandler(object sender, ListViewContextMenuEventArgs e);
         public event ContextMenuTriggerEventHandler ContextMenuTrigger;
 
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (Environment.OSVersion.Platform == PlatformID.Unix && Visible && IsHandleCreated)
+            {
+                // Mono places the list of items over the column headers, unless
+                // the control gets another layout after it was displayed
+                BeginInvoke(new Action(() =>
+                {
+                    BeginUpdate();
+                    EndUpdate();
+                }));
+            }
+        }
+
         protected override void OnKeyUp(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Apps || (e.KeyCode == Keys.F10 && e.Modifiers == Keys.Shift))
