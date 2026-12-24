@@ -18,7 +18,12 @@ typedef ptrdiff_t Sci_Position;
 typedef size_t Sci_PositionU;
 
 // For Sci_CharacterRange  which is defined as long to be compatible with Win32 CHARRANGE
+#ifdef SCINTILLA_MONO
+// long is 64-bit on Unix, but the ScintillaNET structs declare 32-bit fields
+typedef int Sci_PositionCR;
+#else
 typedef long Sci_PositionCR;
+#endif
 
 #ifdef _WIN32
 	#define SCI_METHOD __stdcall

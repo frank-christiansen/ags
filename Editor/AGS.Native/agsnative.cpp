@@ -20,9 +20,13 @@ extern "C" bool Scintilla_RegisterClasses(void *hInstance);
 
 #include "agsnative.h"
 #include <allegro.h>
+#if defined(__cplusplus_cli)
 #include <winalleg.h>
 #undef CreateFile
 #undef DeleteFile
+#else
+#include "../AGS.Native.Mono/winalleg_mono.h"
+#endif
 #include "util/wgt2allg.h"
 #include "ac/actiontype.h"
 #include "ac/common.h"
@@ -53,9 +57,11 @@ extern "C" bool Scintilla_RegisterClasses(void *hInstance);
 #include "util/utf8.h"
 #include "gfx/bitmap.h"
 #include "data/assetmanager.h"
+#if defined(__cplusplus_cli)
 #include "NativeUtils.h"
 
 using AGS::Types::AGSEditorException;
+#endif
 
 using AGS::Common::Stream;
 using AGS::Common::AssetLibInfo;
@@ -80,7 +86,9 @@ namespace AGSDirectory = AGS::Common::Directory;
 namespace AGSFile = AGS::Common::File;
 namespace AGSPath = AGS::Common::Path;
 
+#if defined(__cplusplus_cli)
 typedef System::Drawing::Bitmap SysBitmap;
+#endif
 typedef AGS::Common::Bitmap AGSBitmap;
 typedef AGS::Common::PBitmap PBitmap;
 
@@ -165,7 +173,9 @@ bool reload_font(int curFont);
 void drawBlockScaledAt(HDC hdc, Common::Bitmap *todraw ,int x, int y, float scaleFactor);
 // this is to shut up the linker, it's used by CSRUN.CPP
 void write_log(const char *) { }
+#if defined(__cplusplus_cli)
 SysBitmap^ ConvertBlockToBitmap(Common::Bitmap *todraw, bool useAlphaChannel);
+#endif
 
 int data_to_game_coord(int coord)
 {
@@ -258,9 +268,11 @@ int GetSpriteColorDepth(int slot) {
   return get_sprite(slot)->GetColorDepth();
 }
 
+#if defined(__cplusplus_cli)
 int GetPaletteAsHPalette() {
   return (int)convert_palette_to_hpalette(palette);
 }
+#endif
 
 void update_sprite_resolution(int spriteNum, bool isVarRes, bool isHighRes)
 {
@@ -453,7 +465,7 @@ HAGSError extract_template_files_impl(const AGSString &templateFileName, const s
         AGSDirectory::CreateAllDirectories(".", AGSPath::GetDirectoryPath(outputName));
         std::unique_ptr<Stream> wrout(AGSFile::CreateFile(outputName));
         if (!wrout)
-            return new AGSError("Failed to open file '%s' for writing.", outputName);
+            return new AGSError("Failed to open file '%s' for writing.", outputName.GetCStr());
 
         const soff_t src_len = readin->GetLength();
         soff_t result = AGS::Common::CopyStream(readin.get(), wrout.get(), src_len);
@@ -1280,8 +1292,10 @@ bool initialize_native()
 	if (!err)
 	  return false;
 
+#if defined(__cplusplus_cli)
 	if (!Scintilla_RegisterClasses (GetModuleHandle(NULL)))
       return false;
+#endif
 
 	init_font_renderer(AssetMgr.get());
     new_font();
@@ -1901,6 +1915,7 @@ void calculate_walkable_areas (RoomStruct &rs) {
 
 // **** MANAGED CODE ****
 
+#if defined(__cplusplus_cli)
 #pragma managed
 using namespace AGS::Types;
 using namespace System;
@@ -1914,6 +1929,8 @@ void ThrowManagedException(const char *message)
 {
 	throw gcnew AGS::Types::AGSEditorException(gcnew String(message));
 }
+
+#endif // __cplusplus_cli
 
 void CreateBuffer(int width, int height)
 {
@@ -1976,6 +1993,8 @@ void RenderBufferToHDC(HDC hdc)
 
 	blit_to_hdc(drawBuffer->GetAllegroBitmap(), hdc, 0, 0, 0, 0, drawBuffer->GetWidth(), drawBuffer->GetHeight());
 }
+
+#if defined(__cplusplus_cli)
 
 void UpdateNativeSprites(SpriteFolder ^folder, std::vector<int> &missing)
 {
@@ -2367,6 +2386,8 @@ void drawViewLoop (HDC hdc, ViewLoop^ loopToDraw, int x, int y, int size, List<i
     doDrawViewLoop(hdc, frames, x, y, size, selected);
 }
 
+#endif // __cplusplus_cli
+
 // Forces transparency color to the palette index 0
 // This must be done, because AGS (or rather Allegro 4) hardcodes transparent color index as 0.
 static void NormalizePaletteTransparency(AGSBitmap *dst, RGB *imgpal, size_t pal_len)
@@ -2459,6 +2480,8 @@ static void NormalizePaletteTransparency(AGSBitmap *dst, RGB *imgpal, size_t pal
         }
     }
 }
+
+#if defined(__cplusplus_cli)
 
 // Converts imported image's palette to the native AGS format
 static void ConvertPaletteToNativeFormat(AGSBitmap *dst, RGB *imgpal, cli::array<System::Drawing::Color> ^bmpPalette,
@@ -2624,6 +2647,8 @@ AGSBitmap *CreateBlockFromBitmap(System::Drawing::Bitmap ^bmp, RGB *imgpal, int 
     return tempsprite.release();
 }
 
+#endif // __cplusplus_cli
+
 static void Convert8BitToHiColor(const AGSBitmap *src, const RGB *imgpal, AGSBitmap *dst, bool keep_transparency)
 {
     const int dst_depth = dst->GetColorDepth();
@@ -2682,6 +2707,8 @@ static void Convert8BitARGBTo32(const AGSBitmap *src, const RGB *imgpal, AGSBitm
         }
     }
 }
+
+#if defined(__cplusplus_cli)
 
 void DeleteBackground(Room ^room, int backgroundNumber) 
 {
@@ -4084,7 +4111,7 @@ System::String ^load_room_script(System::String ^fileName)
             return nullptr; // simply did not find the script text
     }
     if (!err)
-        quit(AGSString::FromFormat("Unable to load room script source from '%s', error was:\r\n%s", roomFileName.GetCStr(), err->FullMessage()));
+        quit(AGSString::FromFormat("Unable to load room script source from '%s', error was:\r\n%s", roomFileName.GetCStr(), err->FullMessage().GetCStr()));
 
 	return gcnew String(scriptText.GetCStr(), 0, scriptText.GetLength(), System::Text::Encoding::Default);;
 }
@@ -4528,6 +4555,7 @@ void convert_room_interactions_to_native(Room ^room, RoomStruct &rs)
 
 
 #pragma unmanaged
+#endif // __cplusplus_cli
 
 // Fixups and saves the native room struct into the file
 void save_room_file(RoomStruct &rs, const AGSString &path)
@@ -4546,7 +4574,7 @@ void save_room_file(RoomStruct &rs, const AGSString &path)
     rs.PrepareForWriteToFile();
     AGS::Common::HRoomFileError err = AGS::Common::WriteRoomData(&rs, out.get(), kRoomVersion_Current);
     if (!err)
-        quit(AGSString::FromFormat("save_room: unable to write room data, error was:\r\n%s", err->FullMessage()));
+        quit(AGSString::FromFormat("save_room: unable to write room data, error was:\r\n%s", err->FullMessage().GetCStr()));
     rs.InitBitmaps();
 }
 
