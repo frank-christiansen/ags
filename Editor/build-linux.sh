@@ -63,7 +63,7 @@ xbuild /nologo /verbosity:quiet /p:Configuration=Release /p:Platform=x64 \
 
 echo "== Copying to $OUTPUT"
 mkdir -p "$OUTPUT/Linux/lib64" "$OUTPUT/Linux/licenses" "$OUTPUT/Templates"
-for file in "$MANAGED_DIR"/*.exe "$MANAGED_DIR"/*.dll "$MANAGED_DIR"/*.so "$MANAGED_DIR"/*.config; do
+for file in "$MANAGED_DIR"/*.exe "$MANAGED_DIR"/*.dll "$MANAGED_DIR"/*.so "$MANAGED_DIR"/*.config "$MANAGED_DIR"/*.spr; do
     if [ -f "$file" ] && [ ! -L "$file" ]; then
         cp "$file" "$OUTPUT/"
     fi
