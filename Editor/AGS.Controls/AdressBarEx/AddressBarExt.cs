@@ -404,7 +404,7 @@ namespace AddressBarExt.Controls
 
                     //AGS: use some text to pickup text layout styling
                     //and provide a bigger target to click on
-                    tsddButton = new ToolStripDropDownButtonEx("···");
+                    tsddButton = new ToolStripDropDownButtonEx("\u00B7\u00B7\u00B7");
                     tsddButton.ShowDropDownArrow = false;
 
                     //check if we have any tag data (we cache already built drop down items in the node TAG data.

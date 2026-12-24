@@ -129,6 +129,10 @@ namespace ScintillaNET
 
         public static void Copy(Scintilla scintilla, CopyFormat format, bool useSelection, bool allowLine, int startBytePos, int endBytePos)
         {
+            // The rich formats are written with the Windows API
+            if (Scintilla.IsMono)
+                format = CopyFormat.Text;
+
             // Plain text
             if ((format & CopyFormat.Text) > 0)
             {

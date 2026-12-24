@@ -21,7 +21,7 @@ namespace ScintillaNET
     /// Represents a Scintilla editor control.
     /// </summary>
     [Docking(DockingBehavior.Ask)]
-    public class Scintilla : Control
+    public partial class Scintilla : Control
     {
         #region Fields
 
@@ -817,6 +817,9 @@ namespace ScintillaNET
             }
 
             base.Dispose(disposing);
+
+            if (IsMono && disposing)
+                MonoDestroy();
         }
 
         /// <summary>
@@ -1617,7 +1620,28 @@ namespace ScintillaNET
         /// Raises the HandleCreated event.
         /// </summary>
         /// <param name="e">An EventArgs that contains the event data.</param>
-        protected unsafe override void OnHandleCreated(EventArgs e)
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            if (IsMono)
+            {
+                // The native control is independent of the handle
+                base.OnHandleCreated(e);
+                return;
+            }
+
+            InitControl();
+
+            // Native Scintilla uses the WM_CREATE message to register itself as an
+            // IDropTarget... beating Windows Forms to the punch. There are many possible
+            // ways to solve this, but my favorite is to revoke drag and drop from the
+            // native Scintilla control before base.OnHandleCreated does the standard
+            // processing of AllowDrop.
+            NativeMethods.RevokeDragDrop(Handle);
+
+            base.OnHandleCreated(e);
+        }
+
+        private unsafe void InitControl()
         {
             // Set more intelligent defaults...
             InitDocument();
@@ -1632,15 +1656,6 @@ namespace ScintillaNET
             var bytes = Helpers.GetBytes("abcdefghijklmnopqrstuvwxyz_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", Encoding.ASCII, zeroTerminated: true);
             fixed (byte* bp = bytes)
                 DirectMessage(NativeMethods.SCI_SETWORDCHARS, IntPtr.Zero, new IntPtr(bp));
-
-            // Native Scintilla uses the WM_CREATE message to register itself as an
-            // IDropTarget... beating Windows Forms to the punch. There are many possible
-            // ways to solve this, but my favorite is to revoke drag and drop from the
-            // native Scintilla control before base.OnHandleCreated does the standard
-            // processing of AllowDrop.
-            NativeMethods.RevokeDragDrop(Handle);
-
-            base.OnHandleCreated(e);
         }
 
         /// <summary>
@@ -1759,6 +1774,9 @@ namespace ScintillaNET
         /// <param name="e">A MouseEventArgs that contains the event data.</param>
         protected override void OnMouseUp(MouseEventArgs e)
         {
+            if (IsMono)
+                MonoMouseUp(e);
+
             // Borrowed this from TextBoxBase.OnMouseUp
             if (!doubleClick)
             {
@@ -2816,6 +2834,8 @@ namespace ScintillaNET
                     break;
 
                 case NativeMethods.WM_SETCURSOR:
+                    if (IsMono)
+                        goto default;
                     DefWndProc(ref m);
                     break;
 
@@ -3691,7 +3711,7 @@ namespace ScintillaNET
         {
             get
             {
-                if (moduleHandle == IntPtr.Zero)
+                if (!IsMono && moduleHandle == IntPtr.Zero)
                 {
                     var path = GetModulePath();
 
@@ -3718,7 +3738,8 @@ namespace ScintillaNET
                 }
 
                 CreateParams cp = base.CreateParams;
-                cp.ClassName = "Scintilla";
+                if (!IsMono)
+                    cp.ClassName = "Scintilla";
 
                 // The border effect is achieved through a native Windows style
                 cp.ExStyle &= (~NativeMethods.WS_EX_CLIENTEDGE);
@@ -4747,6 +4768,9 @@ namespace ScintillaNET
                     string message = string.Format(CultureInfo.InvariantCulture, "Control '{0}' accessed from a thread other than the thread it was created on.", Name);
                     throw new InvalidOperationException(message);
                 }
+
+                if (IsMono && sciPtr == IntPtr.Zero)
+                    MonoCreate();
 
                 if (sciPtr == IntPtr.Zero)
                 {
@@ -6161,7 +6185,7 @@ namespace ScintillaNET
         {
             // WM_DESTROY workaround
             if (Scintilla.reparentAll == null || (bool)Scintilla.reparentAll)
-                reparent = true;
+                reparent = !IsMono;
 
             // We don't want .NET to use GetWindowText because we manage ('cache') our own text
             base.SetStyle(ControlStyles.CacheText, true);
@@ -6172,6 +6196,9 @@ namespace ScintillaNET
                      ControlStyles.UseTextForAccessibility |
                      ControlStyles.UserPaint,
                      false);
+
+            if (IsMono)
+                MonoInitStyles();
 
             this.borderStyle = BorderStyle.Fixed3D;
 

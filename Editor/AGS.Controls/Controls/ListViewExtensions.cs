@@ -60,6 +60,9 @@ namespace AGS.Controls
 
         public static void SetSortIcon(this ListView listViewControl, int columnIndex, SortOrder order)
         {
+            if (Environment.OSVersion.Platform == PlatformID.Unix)
+                return; // not supported under Mono
+
             IntPtr columnHeader = SendMessage(listViewControl.Handle, LVM_GETHEADER, IntPtr.Zero, IntPtr.Zero);
             for (int columnNumber = 0; columnNumber <= listViewControl.Columns.Count - 1; columnNumber++)
             {

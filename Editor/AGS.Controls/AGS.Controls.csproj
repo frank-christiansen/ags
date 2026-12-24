@@ -248,6 +248,9 @@
     <Compile Include="ScintillaNET\Scintilla.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="ScintillaNET\Scintilla.Mono.cs">
+      <DependentUpon>Scintilla.cs</DependentUpon>
+    </Compile>
     <Compile Include="ScintillaNET\ScintillaReader.cs" />
     <Compile Include="ScintillaNET\SCNotificationEventArgs.cs" />
     <Compile Include="ScintillaNET\SearchFlags.cs" />

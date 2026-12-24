@@ -29,6 +29,9 @@ namespace AGS.Controls
         /// <param name="control"></param>
         public static void EnableDoubleBuffering(this TreeView control)
         {
+            if (Environment.OSVersion.Platform == PlatformID.Unix)
+                return; // always enabled under Mono
+
             SendMessage(control.Handle, TVM_SETEXTENDEDSTYLE, (IntPtr)TVS_EX_DOUBLEBUFFER, (IntPtr)TVS_EX_DOUBLEBUFFER);
         }
 

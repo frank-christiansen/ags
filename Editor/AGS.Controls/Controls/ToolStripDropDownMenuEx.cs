@@ -32,13 +32,23 @@ namespace AGS.Controls
         /// </summary>
         private const int DefaultItemSpacing = 3;
 
+        /// <summary>
+        /// Tells whether the private members mentioned below exist. Mono's
+        /// ToolStripDropDownMenu does not have them, nor can it scroll at all,
+        /// so there we position the items ourselves.
+        /// </summary>
+        private static readonly bool HasNativeScroll
+            = typeof(ToolStripDropDownMenu).GetProperty("UpScrollButton",
+                  System.Reflection.BindingFlags.NonPublic
+                | System.Reflection.BindingFlags.Instance) != null;
+
         private delegate ToolStripControlHost GetScrollButtonDelegate(ToolStripDropDownMenu m);
         /// <summary>
         /// UpScrollButton is a retrieved private property getter of a
         /// ToolStripDropDownMenu, that returns an instance of a up-scrolling item.
         /// </summary>
         private static GetScrollButtonDelegate UpScrollButton
-            = (GetScrollButtonDelegate)Delegate.CreateDelegate(typeof(GetScrollButtonDelegate),
+            = !HasNativeScroll ? null : (GetScrollButtonDelegate)Delegate.CreateDelegate(typeof(GetScrollButtonDelegate),
                 typeof(ToolStripDropDownMenu).GetProperty("UpScrollButton",
                   System.Reflection.BindingFlags.NonPublic
                 | System.Reflection.BindingFlags.Instance).GetMethod);
@@ -47,7 +57,7 @@ namespace AGS.Controls
         /// ToolStripDropDownMenu, that returns an instance of a down-scrolling item.
         /// </summary>
         private static GetScrollButtonDelegate DownScrollButton
-            = (GetScrollButtonDelegate)Delegate.CreateDelegate(typeof(GetScrollButtonDelegate),
+            = !HasNativeScroll ? null : (GetScrollButtonDelegate)Delegate.CreateDelegate(typeof(GetScrollButtonDelegate),
                 typeof(ToolStripDropDownMenu).GetProperty("DownScrollButton",
                   System.Reflection.BindingFlags.NonPublic
                 | System.Reflection.BindingFlags.Instance).GetMethod);
@@ -58,7 +68,7 @@ namespace AGS.Controls
         /// ToolStripDropDownMenu, that returns whether scolling buttons will be visible.
         /// </summary>
         private static RequiresScrollButtonDelegate RequiresScrollButtons
-            = (RequiresScrollButtonDelegate)Delegate.CreateDelegate(typeof(RequiresScrollButtonDelegate),
+            = !HasNativeScroll ? null : (RequiresScrollButtonDelegate)Delegate.CreateDelegate(typeof(RequiresScrollButtonDelegate),
                 typeof(ToolStripDropDownMenu).GetProperty("RequiresScrollButtons",
                   System.Reflection.BindingFlags.NonPublic
                 | System.Reflection.BindingFlags.Instance).GetMethod);
@@ -68,13 +78,13 @@ namespace AGS.Controls
         /// that controls scrolling of items within the client area.
         /// </summary>
         private static Action<ToolStrip, int> ScrollInternal
-            = (Action<ToolStrip, int>)Delegate.CreateDelegate(typeof(Action<ToolStrip, int>),
+            = !HasNativeScroll ? null : (Action<ToolStrip, int>)Delegate.CreateDelegate(typeof(Action<ToolStrip, int>),
                 typeof(ToolStrip).GetMethod("ScrollInternal",
                   System.Reflection.BindingFlags.NonPublic
                 | System.Reflection.BindingFlags.Instance));
 
         private static Action<ToolStripDropDown, ToolStripDropDownCloseReason> SetCloseReasonInternal
-            = (Action<ToolStripDropDown, ToolStripDropDownCloseReason>)Delegate.CreateDelegate(typeof(Action<ToolStripDropDown, ToolStripDropDownCloseReason>),
+            = !HasNativeScroll ? null : (Action<ToolStripDropDown, ToolStripDropDownCloseReason>)Delegate.CreateDelegate(typeof(Action<ToolStripDropDown, ToolStripDropDownCloseReason>),
                 typeof(ToolStripDropDown).GetMethod("SetCloseReason",
                   System.Reflection.BindingFlags.NonPublic
                 | System.Reflection.BindingFlags.Instance));
@@ -107,6 +117,11 @@ namespace AGS.Controls
             get; set;
         }
 
+        private int ScrollPosition
+        {
+            get; set;
+        }
+
         public ToolStripDropDownMenuEx()
         {
             ScrollButtonHeight = 24;
@@ -132,6 +147,12 @@ namespace AGS.Controls
         /// </summary>
         protected override void SetDisplayedItems()
         {
+            if (!HasNativeScroll)
+            {
+                base.SetDisplayedItems();
+                return;
+            }
+
             UpScrollButton(this).Control.MinimumSize = new Size(0, ScrollButtonHeight);
             DownScrollButton(this).Control.MinimumSize = new Size(0, ScrollButtonHeight);
 
@@ -165,6 +186,59 @@ namespace AGS.Controls
         }
 
         /// <summary>
+        /// Limits the menu's height to MaximumSize, in case the base class does
+        /// not do that by itself, and restores the previous scrolling position.
+        /// </summary>
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            if (HasNativeScroll || Items.Count == 0)
+                return;
+
+            ItemHeight = 0;
+            foreach (ToolStripItem item in Items)
+            {
+                ItemHeight = Math.Max(ItemHeight, item.Height);
+            }
+            if (ItemHeight == 0)
+                return;
+
+            int contentHeight = Items[Items.Count - 1].Bounds.Bottom + Padding.Bottom;
+            int maxHeight = Math.Max(MaximumSize.Height, MinDisplayedItems * ItemHeight + Padding.Vertical);
+            if (MaximumSize.Height > 0 && contentHeight > maxHeight)
+            {
+                if (MaximumSize.Height < maxHeight)
+                    MaximumSize = new Size(MaximumSize.Width, maxHeight);
+                Height = maxHeight;
+                int restoreScroll = ScrollPosition;
+                ScrollPosition = 0;
+                ScrollItems(restoreScroll);
+            }
+            DisplayedItemCount = Math.Max(1, Math.Min(Height / ItemHeight, Items.Count));
+        }
+
+        /// <summary>
+        /// Moves items by the given delta pixels, for the systems where
+        /// the base class does not support scrolling.
+        /// </summary>
+        private void ScrollItems(int delta)
+        {
+            int maxScroll = Items[Items.Count - 1].Bounds.Bottom + Padding.Bottom + ScrollPosition - Height;
+            delta = Math.Max(0, Math.Min(maxScroll, ScrollPosition + delta)) - ScrollPosition;
+            if (delta == 0)
+                return;
+
+            ScrollPosition += delta;
+            SuspendLayout(); // moving hosted controls would trigger a new layout
+            foreach (ToolStripItem item in Items)
+            {
+                SetItemLocation(item, new Point(item.Bounds.X, item.Bounds.Y - delta));
+            }
+            ResumeLayout(false);
+            Invalidate(true);
+        }
+
+        /// <summary>
         /// Performs item scrolling by mouse wheel.
         /// Raises the System.Windows.Forms.Control.MouseWheel event.
         /// </summary>
@@ -192,6 +266,12 @@ namespace AGS.Controls
 
             if (Items.Count == 0)
                 return; // no items
+
+            if (!HasNativeScroll)
+            {
+                ScrollItems(delta);
+                return;
+            }
 
             var firstItem = Items[0];
             var lastItem = Items[Items.Count - 1];
@@ -233,7 +313,8 @@ namespace AGS.Controls
         /// <param name="reason"></param>
         internal void SetCloseReason(ToolStripDropDownCloseReason reason)
         {
-            SetCloseReasonInternal(this, reason);
+            if (SetCloseReasonInternal != null)
+                SetCloseReasonInternal(this, reason);
         }
     }
 }
