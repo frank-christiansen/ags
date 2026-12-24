@@ -68,6 +68,15 @@ namespace AGS.Types
                     return entry.Key;
                 }
             }
+            // Not every property grid implementation passes back the same object
+            // which was in the list, so fallback to comparing the values
+            foreach (KeyValuePair<TKey, TValue> entry in GetValueList(context))
+            {
+                if (object.Equals(entry.Value, displayObject))
+                {
+                    return entry.Key;
+                }
+            }
             throw new InvalidOperationException("Entry not found: " + displayObject);
         }
 
