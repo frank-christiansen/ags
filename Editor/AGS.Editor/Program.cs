@@ -29,7 +29,10 @@ namespace AGS.Editor
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             if (Utilities.IsMonoRunning())
-                MonoLabelFix.Install();
+            {
+                MonoControlFixes.Install();
+                Application.AddMessageFilter(new MonoMouseWheelFilter());
+            }
             RunApplication(args);
             return _exitCode;
         }

@@ -6,11 +6,12 @@ using System.Windows.Forms;
 namespace AGS.Editor
 {
     /// <summary>
-    /// Mono's Label with AutoSize does not wrap its text when MaximumSize is set,
-    /// but cuts it off after the first line. This class tracks all the opened forms,
-    /// and does the sizing of such labels itself.
+    /// Tracks all the opened forms, and works around Mono's problems in the standard controls:
+    /// - Label with AutoSize does not wrap its text when MaximumSize is set, but cuts it off
+    ///   after the first line; the sizing of such labels is done here instead;
+    /// - NumericUpDown does not display its value if the text is not left-aligned.
     /// </summary>
-    internal static class MonoLabelFix
+    internal static class MonoControlFixes
     {
         private static readonly ConditionalWeakTable<Control, object> _known
             = new ConditionalWeakTable<Control, object>();
@@ -45,6 +46,13 @@ namespace AGS.Editor
                     label.FontChanged += (s, e) => UpdateSize(label);
                     UpdateSize(label);
                 }
+                return;
+            }
+
+            NumericUpDown numeric = control as NumericUpDown;
+            if (numeric != null)
+            {
+                numeric.TextAlign = HorizontalAlignment.Left;
                 return;
             }
 
